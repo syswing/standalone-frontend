@@ -14,6 +14,7 @@ import MatchedLink from './MatchedLink'
 import useWindowSize from 'hooks/useWindowSize'
 import MarkdownToc from 'pages/Dashboard/Articles/MarkdownToc'
 import MobileNavBar from '../../components/MobileNavBar'
+import { fetchRoutes } from '../../hooks/useApi'
 
 const BackgroundBar = ({ showTopBar }) => {
   const dispatch = useDispatch()
@@ -46,6 +47,15 @@ const BackgroundBar = ({ showTopBar }) => {
 const Layout = () => {
   const [showTopBar, setShowTopBar] = useState(false)
   const size = useWindowSize()
+  const dispatch = useDispatch()
+
+  const routes = useSelector((state: any) => state.routesReducer?.routes || [])
+
+  console.log('routes', routes)
+
+  useEffect(() => {
+    fetchRoutes(dispatch)
+  }, [dispatch])
 
   return (
     <Box
@@ -59,15 +69,19 @@ const Layout = () => {
     >
       {/* {size.width <= 600 && <MobileNavBar />} */}
       
-      {/* 左侧白色背景区域 */}
+      {/* 左侧白色背景区域 - 路由导航 */}
       <Box
         style={{
           width: '25%',
           height: '100vh',
           backgroundColor: '#ffffff',
-          // boxShadow: 'inset -10px 0 20px rgba(0, 0, 0, 0.1)',
+          padding: '20px',
+          overflowY: 'auto',
+          borderRight: '1px solid rgba(0, 0, 0, 0.1)',
         }}
-      />
+      >
+        <NavBar routes={routes} />
+      </Box>
       
       {/* 中间内容区域 */}
       <Box
