@@ -14,7 +14,7 @@ export default function Layout() {
 
   // Redux state - 添加默认值和可选链
   const routes = useSelector((state: any) => state.routesReducer?.routes || [])
-  const currentBlog = useSelector((state: any) => state.blog?.currentBlog || {})
+  const currentBlog = useSelector((state: any) => state.currentBlogReducer.currentBlog || {})
   const bingPic = useSelector((state: any) => state.bingPicSliceReducer?.bingPic || null)
 
   const currentPic = useSelector((state: any) => state.bingPicSliceReducer?.current || 0)
@@ -32,8 +32,6 @@ export default function Layout() {
 
   // 使用 AudioContext
   const { audioRef, isMusicPlaying } = useAudio()
-
-  console.log('routes', routes)
 
   // 创建主题
   const theme = useMemo(
