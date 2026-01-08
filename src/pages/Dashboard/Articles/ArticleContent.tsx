@@ -1,12 +1,11 @@
-import { Grid, Paper, CircularProgress, Alert } from '@mui/material'
 import React, { useEffect, useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import 'github-markdown-css/github-markdown.css'
-import useWindowSize from 'hooks/useWindowSize'
-import action from 'request/action'
-import { useParams, useNavigate } from 'react-router-dom'
-import DeepseekChat from 'components/DeepseekChat'
 import { setBlogMd } from 'store/currentBlog'
+import { useParams, useNavigate } from 'react-router-dom'
+import action from 'request/action'
+import DeepseekChat from 'components/DeepseekChat'
+import { useDispatch, useSelector } from 'react-redux'
+import useWindowSize from 'hooks/useWindowSize'
+import { Grid, Paper, CircularProgress, Alert, useTheme } from '@mui/material'
 
 export default () => {
   const divRef = React.useRef<any>(null)
@@ -20,6 +19,8 @@ export default () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const dispatch = useDispatch()
+  const parentTheme = useTheme()
+  const isDarkMode = parentTheme.palette.mode === 'dark'
 
   const visitMd = React.useCallback(async () => {
     if (!articleName) {
@@ -37,7 +38,7 @@ export default () => {
           articleName: articleName,
         },
       })
-      
+
       if (result?.data) {
         setCurrentBlog(result.data)
         dispatch(setBlogMd(result.data))
@@ -55,7 +56,7 @@ export default () => {
   useEffect(() => {
     visitMd()
     return () => {
-      dispatch(setBlogMd({ currentBlog: ''  }))
+      dispatch(setBlogMd({ currentBlog: '' }))
     }
   }, [visitMd])
 
@@ -68,7 +69,6 @@ export default () => {
 
     checkScrollbar()
 
-    // Optional: Add a resize observer to handle dynamic content changes
     const resizeObserver = new ResizeObserver(checkScrollbar)
     if (divRef.current) {
       resizeObserver.observe(divRef.current)
@@ -81,7 +81,29 @@ export default () => {
     }
   }, [currentBlog])
 
-  console.log('currentBlog: ', currentBlog)
+  // 动态加载对应的 CSS
+  useEffect(() => {
+    const existingStyle = document.getElementById('markdown-theme-style')
+    if (existingStyle) {
+      existingStyle.remove()
+    }
+
+    const link = document.createElement('link')
+    link.id = 'markdown-theme-style'
+    link.rel = 'stylesheet'
+    link.href = isDarkMode
+      ? require('github-markdown-css/github-markdown-dark.css')
+      : require('github-markdown-css/github-markdown-light.css')
+
+    document.head.appendChild(link)
+
+    return () => {
+      const styleToRemove = document.getElementById('markdown-theme-style')
+      if (styleToRemove) {
+        styleToRemove.remove()
+      }
+    }
+  }, [isDarkMode])
 
   // 加载状态
   if (loading) {
@@ -123,11 +145,9 @@ export default () => {
               padding: 20,
             }}
           >
-            <Alert 
-              severity="error" 
-              action={
-                <button onClick={() => navigate('/articles')}>返回列表</button>
-              }
+            <Alert
+              severity="error"
+              action={<button onClick={() => navigate('/articles')}>返回列表</button>}
             >
               {error}
             </Alert>
@@ -190,6 +210,7 @@ export default () => {
                 padding: 20,
                 minHeight: 150,
                 background: 'transparent',
+                color: isDarkMode ? '#c9d1d9' : '#24292f',
               }}
               dangerouslySetInnerHTML={{ __html: currentBlog.md || '' }}
             ></div>

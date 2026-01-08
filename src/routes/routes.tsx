@@ -1,163 +1,195 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import { Navigate } from 'react-router-dom'
-import Dashboard from '../pages/Dashboard'
-import QQMusic from '../pages/QQMusic'
-import Songlist from '../pages/QQMusic/Songlist'
-import UserInfo from '../pages/QQMusic/userInfo'
-import Info from '../pages/QQMusic/Info'
-import Blog from '../pages/Dashboard/Blog'
-import About from '../pages/Dashboard/About'
-import BlogMd from '../pages/Dashboard/Blog/BlogMd'
-import Sakura from '../pages/Dashboard/Sakura'
-import BackEnd from '../pages/BackEnd'
-import Study from '../pages/Dashboard/Study'
-import Layout from '../pages/Layout'
-import Articles from '../pages/Dashboard/Articles'
-import ArticleContent from '../pages/Dashboard/Articles/ArticleContent'
-import ManagementLayout from '../pages/ManagementLayout'
-import WriteMd from '../pages/ManagementLayout/WriteMd'
-import MdList from '../pages/ManagementLayout/MdList'
-import Tags from '../pages/ManagementLayout/Tags'
-import Pic from '../pages/ManagementLayout/Pic'
-import Resume from '../pages/Resume'
-import Components from '../pages/Components'
-import Routes from '../pages/ManagementLayout/Routes'
-import Ocr from '../pages/ManagementLayout/Ocr'
-import Comments from 'pages/ManagementLayout/Comments'
-import DeepseekChat from 'components/DeepseekChat'
-import Login from 'pages/Login'
-import DstServer from 'pages/dstServer/dstServer'
-import Player from 'pages/ManagementLayout/Player'
-import MusicManagement from 'pages/ManagementLayout/Music'
-import MusicPlayer from 'pages/Layout/MusicPlayer'
+import { CircularProgress, Box } from '@mui/material'
+
+// 懒加载组件
+const Dashboard = lazy(() => import('../pages/Dashboard'))
+const QQMusic = lazy(() => import('../pages/QQMusic'))
+const Songlist = lazy(() => import('../pages/QQMusic/Songlist'))
+const UserInfo = lazy(() => import('../pages/QQMusic/userInfo'))
+const Info = lazy(() => import('../pages/QQMusic/Info'))
+const Blog = lazy(() => import('../pages/Dashboard/Blog'))
+const About = lazy(() => import('../pages/Dashboard/About'))
+const BlogMd = lazy(() => import('../pages/Dashboard/Blog/BlogMd'))
+const Sakura = lazy(() => import('../pages/Dashboard/Sakura'))
+const BackEnd = lazy(() => import('../pages/BackEnd'))
+const Study = lazy(() => import('../pages/Dashboard/Study'))
+const Layout = lazy(() => import('../pages/Layout'))
+const Articles = lazy(() => import('../pages/Dashboard/Articles'))
+const ArticleContent = lazy(() => import('../pages/Dashboard/Articles/ArticleContent'))
+const ManagementLayout = lazy(() => import('../pages/ManagementLayout'))
+const WriteMd = lazy(() => import('../pages/ManagementLayout/WriteMd'))
+const MdList = lazy(() => import('../pages/ManagementLayout/MdList'))
+const Tags = lazy(() => import('../pages/ManagementLayout/Tags'))
+const Pic = lazy(() => import('../pages/ManagementLayout/Pic'))
+const Resume = lazy(() => import('../pages/Resume'))
+const Components = lazy(() => import('../pages/Components'))
+const Routes = lazy(() => import('../pages/ManagementLayout/Routes'))
+const Ocr = lazy(() => import('../pages/ManagementLayout/Ocr'))
+const Comments = lazy(() => import('pages/ManagementLayout/Comments'))
+const DeepseekChat = lazy(() => import('components/DeepseekChat'))
+const Login = lazy(() => import('pages/Login'))
+const DstServer = lazy(() => import('pages/dstServer/dstServer'))
+const Player = lazy(() => import('pages/ManagementLayout/Player'))
+const MusicManagement = lazy(() => import('pages/ManagementLayout/Music'))
+const MusicPlayer = lazy(() => import('pages/Layout/MusicPlayer'))
+const Calendar = lazy(() => import('components/Calendar'))
+
+// 加载中组件
+const LoadingFallback = () => (
+  <Box
+    display="flex"
+    justifyContent="center"
+    alignItems="center"
+    minHeight="100vh"
+  >
+    <CircularProgress />
+  </Box>
+)
+
+// 懒加载包装器
+const LazyComponent = ({ component: Component }: { component: React.LazyExoticComponent<any> }) => (
+  <Suspense fallback={<LoadingFallback />}>
+    <Component />
+  </Suspense>
+)
 
 export const managementMenu = [
   {
     path: '/management/MdList',
     title: '日志管理',
-    element: <MdList />,
+    element: <LazyComponent component={MdList} />,
   },
   {
     path: '/management/tags',
     title: '标签管理',
-    element: <Tags />,
+    element: <LazyComponent component={Tags} />,
   },
   {
     path: '/management/pic',
     title: '图片管理',
-    element: <Pic />,
+    element: <LazyComponent component={Pic} />,
   },
   {
     path: '/management/routes',
     title: '路由管理',
-    element: <Routes />,
+    element: <LazyComponent component={Routes} />,
   },
   {
     path: '/management/comments',
     title: '评论管理',
-    element: <Comments />,
+    element: <LazyComponent component={Comments} />,
   },
   {
     path: '/management/ocr',
     title: 'ocr',
-    element: <Ocr />,
+    element: <LazyComponent component={Ocr} />,
   },
   {
     path: '/management/deepseek',
     title: 'deepseek',
-    element: <DeepseekChat />,
+    element: <LazyComponent component={DeepseekChat} />,
   },
   {
     path: '/management/components',
     title: '组件管理',
-    element: <Components />,
+    element: <LazyComponent component={Components} />,
   },
   {
     path: '/management/player',
     title: '播放器',
-    element: <Player />,
+    element: <LazyComponent component={Player} />,
   },
   {
     path: '/management/music',
     title: '音乐管理',
-    element: <MusicManagement />,
+    element: <LazyComponent component={MusicManagement} />,
   },
+  {
+    path: '/management/calendar',
+    title: '万年历',
+    element: <LazyComponent component={Calendar} />,
+  }
 ]
 
 const routes = [
   {
     path: '/',
-    element: <Layout />,
+    element: <LazyComponent component={Layout} />,
     children: [
       {
-        path: '/music',
-        element: <MusicPlayer />,
+        path:'/date',
+        element: <LazyComponent component={Calendar} />,
       },
       {
-        index: true, // 添加 index 路由
+        path: '/music',
+        element: <LazyComponent component={MusicPlayer} />,
+      },
+      {
+        index: true,
         element: (
           <Navigate
             to="/articles"
             replace
           />
-        ), // 重定向到 /articles
+        ),
       },
       {
         path: 'dst',
         children: [
           {
             path: 'server',
-            element: <DstServer />,
+            element: <LazyComponent component={DstServer} />,
           },
         ],
       },
       {
         path: 'blog',
-        element: <Blog />,
+        element: <LazyComponent component={Blog} />,
         children: [
           {
             path: ':mdName',
-            element: <BlogMd />,
+            element: <LazyComponent component={BlogMd} />,
           },
         ],
       },
       {
         path: 'articles',
-        element: <Articles />,
+        element: <LazyComponent component={Articles} />,
         children: [
           {
             path: ':articleName',
-            element: <ArticleContent />,
+            element: <LazyComponent component={ArticleContent} />,
           },
         ],
       },
       {
         path: 'about',
-        element: <About />,
+        element: <LazyComponent component={About} />,
       },
       {
         path: 'player',
-        element: <About />,
+        element: <LazyComponent component={About} />,
       },
       {
         path: 'study',
-        element: <Study />,
+        element: <LazyComponent component={Study} />,
       },
       {
         path: 'qqmusic',
-        element: <QQMusic />,
+        element: <LazyComponent component={QQMusic} />,
       },
       {
         path: 'userinfo',
-        element: <UserInfo />,
+        element: <LazyComponent component={UserInfo} />,
         children: [
           {
             path: '/userinfo/songlist/:listId',
-            element: <Songlist />,
+            element: <LazyComponent component={Songlist} />,
           },
           {
             path: '/userinfo/info',
-            element: <Info />,
+            element: <LazyComponent component={Info} />,
           },
         ],
       },
@@ -165,26 +197,26 @@ const routes = [
   },
   {
     path: '/management',
-    element: <ManagementLayout />,
+    element: <LazyComponent component={ManagementLayout} />,
     children: [
       {
         path: '/management/writeMd',
         title: '写日志',
-        element: <WriteMd />,
+        element: <LazyComponent component={WriteMd} />,
       },
     ].concat(managementMenu as any),
   },
   {
     path: '/resume',
-    element: <Resume />,
+    element: <LazyComponent component={Resume} />,
   },
   {
     path: '/components',
-    element: <Components />,
+    element: <LazyComponent component={Components} />,
   },
   {
     path: '/login',
-    element: <Login />,
+    element: <LazyComponent component={Login} />,
   },
 ]
 

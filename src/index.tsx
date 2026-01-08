@@ -8,6 +8,7 @@ import store from './store'
 import { Provider } from 'react-redux'
 import { ConfirmProvider } from 'material-ui-confirm'
 import SnackbarProvider from './components/SnackbarProvider'
+import { AudioProvider } from './contexts/AudioContext'
 
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
 root.render(
@@ -15,7 +16,9 @@ root.render(
     <ConfirmProvider>
       <BrowserRouter>
         <SnackbarProvider>
-          <App />
+          <AudioProvider>
+            <App />
+          </AudioProvider>
         </SnackbarProvider>
       </BrowserRouter>
     </ConfirmProvider>

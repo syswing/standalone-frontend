@@ -30,7 +30,6 @@ import {
 } from '@mui/icons-material'
 import action from 'request/action'
 import { useAudio } from 'contexts/AudioContext'
-import { throttle, debounce } from 'lodash'
 
 interface Track {
   id: number
@@ -286,7 +285,6 @@ const MusicPlayer: React.FC = () => {
 
   // 切换歌曲时自动播放
   useEffect(() => {
-    console.log('4')
     const audio = audioRef.current
     if (!audio || !currentTrack) return
 
