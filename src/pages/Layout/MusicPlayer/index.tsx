@@ -27,6 +27,7 @@ import {
   Shuffle,
   Repeat,
   RepeatOne,
+  LibraryMusic,
 } from '@mui/icons-material'
 import action from 'request/action'
 import { useAudio } from 'contexts/AudioContext'
@@ -46,12 +47,62 @@ const PlayerContainer = styled(Paper)(({ theme }) => ({
   color: 'white',
 }))
 
-const CoverImage = styled(CardMedia)({
-  width: '100%',
-  paddingTop: '100%',
-  borderRadius: '12px',
-  boxShadow: '0 8px 16px rgba(0,0,0,0.3)',
-})
+const DefaultCover: React.FC = () => (
+  <Box
+    sx={{
+      width: '100%',
+      paddingTop: '100%',
+      borderRadius: '12px',
+      background: 'rgba(0,0,0,0.2)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      position: 'relative',
+    }}
+  >
+    <LibraryMusic
+      sx={{
+        fontSize: '40%',
+        color: 'white',
+        opacity: 0.5,
+        position: 'absolute',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        width: '50%',
+        height: '50%',
+      }}
+    />
+  </Box>
+)
+
+const CoverImage: React.FC<{ src?: string }> = ({ src }) => {
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    setError(false)
+  }, [src])
+
+  if (error || !src) {
+    return <DefaultCover />
+  }
+
+  return (
+    <CardMedia
+      component="img"
+      image={src}
+      onError={() => setError(true)}
+      sx={{
+        width: '100%',
+        height: 'auto',
+        aspectRatio: '1 / 1',
+        objectFit: 'cover',
+        borderRadius: '12px',
+        boxShadow: '0 8px 16px rgba(0,0,0,0.3)',
+      }}
+    />
+  )
+}
 
 const PlaylistItem = styled(ListItemButton)(({ theme }) => ({
   borderRadius: theme.spacing(1),
@@ -395,7 +446,7 @@ const MusicPlayer: React.FC = () => {
           md={4}
         >
           <Card sx={{ height: '100%', backgroundColor: 'transparent', boxShadow: 'none' }}>
-            <CoverImage image={currentTrack?.cover} />
+            <CoverImage src={currentTrack?.cover} />
           </Card>
         </Grid>
 

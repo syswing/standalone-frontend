@@ -100,7 +100,7 @@ const MusicCover: React.FC<{ src: string; alt: string; size?: number }> = ({ src
       }}
       image={src}
       alt={alt}
-      onError={() => setImageError(true)}
+      onError={(e) => setImageError(true)}
     />
   )
 }
