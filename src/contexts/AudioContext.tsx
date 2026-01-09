@@ -1,94 +1,236 @@
-
-import React, { createContext, useContext, useRef, useState, useEffect } from 'react';
+import React, { createContext, useContext, useRef, useState, useEffect } from 'react'
+import action from '../request/action'
 
 interface AudioContextType {
-  audioRef: React.RefObject<HTMLAudioElement>;
-  isMusicPlaying: boolean;
-  setIsMusicPlaying: React.Dispatch<React.SetStateAction<boolean>>;
-  currentTrack: Track | null;
-  setCurrentTrack: React.Dispatch<React.SetStateAction<Track | null>>;
-  playlist: Track[];
-  setPlaylist: React.Dispatch<React.SetStateAction<Track[]>>;
-  currentTrackIndex: number;
-  setCurrentTrackIndex: React.Dispatch<React.SetStateAction<number>>;
+  audioRef: React.RefObject<HTMLAudioElement>
+  isMusicPlaying: boolean
+  setIsMusicPlaying: React.Dispatch<React.SetStateAction<boolean>>
+  currentTrack: Track | null
+  playlist: Track[]
+  currentTrackIndex: number
+  setCurrentTrackIndex: React.Dispatch<React.SetStateAction<number>>
+  volume: number
+  setVolume: React.Dispatch<React.SetStateAction<number>>
+  isPlaylistLoading: boolean
+  playTrack: (index: number) => void
+  togglePlay: () => Promise<void>
+  playNext: () => void
+  playPrevious: () => void
+  repeatMode: 'off' | 'all' | 'one'
+  setRepeatMode: React.Dispatch<React.SetStateAction<'off' | 'all' | 'one'>>
+  isShuffleOn: boolean
+  setIsShuffleOn: React.Dispatch<React.SetStateAction<boolean>>
 }
 
 interface Track {
-  id: number;
-  title: string;
-  artist?: string;
-  album?: string;
-  duration: number;
-  cover?: string;
-  url: string;
+  id: number
+  title: string
+  duration: number
+  cover: string
+  url: string
 }
 
-const AudioContext = createContext<AudioContextType | undefined>(undefined);
+const AudioContext = createContext<AudioContextType | undefined>(undefined)
 
 export const useAudio = () => {
-  const context = useContext(AudioContext);
+  const context = useContext(AudioContext)
   if (!context) {
-    throw new Error('useAudio must be used within an AudioProvider');
+    throw new Error('useAudio must be used within an AudioProvider')
   }
-  return context;
-};
+  return context
+}
+
+const isDev = process.env.NODE_ENV === 'development'
 
 export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
-  const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
-  const [playlist, setPlaylist] = useState<Track[]>([]);
-  const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false)
+  const [currentTrack, setCurrentTrack] = useState<Track | null>(null)
+  const [playlist, setPlaylist] = useState<Track[]>([])
+  const [currentTrackIndex, setCurrentTrackIndex] = useState(0)
+  const [volume, setVolume] = useState(70)
+  const [isPlaylistLoading, setIsPlaylistLoading] = useState(true)
+  const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off')
+  const [isShuffleOn, setIsShuffleOn] = useState(false)
+
+  // 使用 ref 来追踪是否是用户主动切换歌曲
+  const isUserActionRef = useRef(false)
+
+  // 初始化音量
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = volume / 100
+    }
+  }, [volume])
+
+  // 获取播放列表（只在组件挂载时执行一次）
+  useEffect(() => {
+    const fetchPlaylist = async () => {
+      setIsPlaylistLoading(true)
+      try {
+        const result = await action({
+          path: '/Music/all',
+        })
+
+        console.log('all music :', result)
+
+        if (result?.data && Array.isArray(result.data)) {
+          const transformedPlaylist: Track[] = result.data.map((item: any, index: number) => ({
+            id: index + 1,
+            title: item.name?.replace(/\.(flac|mp3|wav|m4a)$/i, '') || '未知歌曲',
+            duration: item.duration || 0,
+            cover:
+              (isDev ? 'http://localhost:7777/api' : 'https://syswing.icu/api') + item.coverUrl ||
+              'https://picsum.photos/300/300?random=' + index,
+            url: (isDev ? 'http://localhost:7777/api' : 'https://syswing.icu/api') + item.playUrl || '',
+          }))
+
+          setPlaylist(transformedPlaylist)
+          console.log('Transformed playlist:', transformedPlaylist)
+        }
+      } catch (error) {
+        console.error('获取播放列表失败:', error)
+      } finally {
+        setIsPlaylistLoading(false)
+      }
+    }
+
+    fetchPlaylist()
+  }, [])
 
   // 监听音频播放状态变化
   useEffect(() => {
-    console.log('audioRef')
-    const audio = audioRef.current;
-    if (!audio) return;
+    const audio = audioRef.current
+    if (!audio) return
 
-    const handlePlay = () => setIsMusicPlaying(true);
-    const handlePause = () => setIsMusicPlaying(false);
-    const handleEnded = () => setIsMusicPlaying(false);
+    const handlePlay = () => setIsMusicPlaying(true)
+    const handlePause = () => setIsMusicPlaying(false)
+    const handleEnded = () => {
+      if (repeatMode === 'one') {
+        audio.currentTime = 0
+        audio.play().catch(console.error)
+      } else if (repeatMode === 'all' || currentTrackIndex < playlist.length - 1) {
+        playNext()
+      } else {
+        setIsMusicPlaying(false)
+      }
+    }
 
-    audio.addEventListener('play', handlePlay);
-    audio.addEventListener('pause', handlePause);
-    audio.addEventListener('ended', handleEnded);
+    audio.addEventListener('play', handlePlay)
+    audio.addEventListener('pause', handlePause)
+    audio.addEventListener('ended', handleEnded)
 
     return () => {
-      audio.removeEventListener('play', handlePlay);
-      audio.removeEventListener('pause', handlePause);
-      audio.removeEventListener('ended', handleEnded);
-    };
-  }, []);
+      audio.removeEventListener('play', handlePlay)
+      audio.removeEventListener('pause', handlePause)
+      audio.removeEventListener('ended', handleEnded)
+    }
+  }, [repeatMode, currentTrackIndex, playlist.length])
 
   // 当播放列表或当前索引变化时，更新当前曲目
   useEffect(() => {
-    console.log('8')
     if (playlist.length > 0 && currentTrackIndex >= 0 && currentTrackIndex < playlist.length) {
-      setCurrentTrack(playlist[currentTrackIndex]);
+      const newTrack = playlist[currentTrackIndex]
+      setCurrentTrack(newTrack)
+
+      // 更新音频源
+      if (audioRef.current && newTrack) {
+        audioRef.current.src = newTrack.url
+
+        // 如果是用户主动切换或正在播放，则自动播放新歌曲
+        if (isUserActionRef.current || isMusicPlaying) {
+          audioRef.current.play().catch((error) => {
+            console.error('自动播放失败:', error)
+            setIsMusicPlaying(false)
+          })
+        }
+
+        // 重置标志
+        isUserActionRef.current = false
+      }
     }
-  }, [playlist, currentTrackIndex]);
+  }, [playlist, currentTrackIndex])
+
+  // 播放指定曲目
+  const playTrack = (index: number) => {
+    if (index >= 0 && index < playlist.length) {
+      isUserActionRef.current = true
+      setCurrentTrackIndex(index)
+      setIsMusicPlaying(true)
+    }
+  }
+
+  // 播放/暂停
+  const togglePlay = async () => {
+    if (!audioRef.current) return
+
+    try {
+      if (isMusicPlaying) {
+        audioRef.current.pause()
+      } else {
+        await audioRef.current.play()
+      }
+    } catch (error) {
+      console.error('播放错误:', error)
+      setIsMusicPlaying(false)
+    }
+  }
+
+  // 下一曲
+  const playNext = () => {
+    if (repeatMode === 'one') {
+      if (audioRef.current) {
+        audioRef.current.currentTime = 0
+        audioRef.current.play().catch(console.error)
+      }
+      return
+    }
+
+    isUserActionRef.current = true
+
+    if (isShuffleOn) {
+      const randomIndex = Math.floor(Math.random() * playlist.length)
+      setCurrentTrackIndex(randomIndex)
+    } else {
+      setCurrentTrackIndex((prev) => (prev === playlist.length - 1 ? 0 : prev + 1))
+    }
+  }
+
+  // 上一曲
+  const playPrevious = () => {
+    isUserActionRef.current = true
+    setCurrentTrackIndex((prev) => (prev === 0 ? playlist.length - 1 : prev - 1))
+  }
 
   return (
-    <AudioContext.Provider 
-      value={{ 
-        audioRef, 
-        isMusicPlaying, 
+    <AudioContext.Provider
+      value={{
+        audioRef,
+        isMusicPlaying,
         setIsMusicPlaying,
         currentTrack,
-        setCurrentTrack,
         playlist,
-        setPlaylist,
         currentTrackIndex,
         setCurrentTrackIndex,
+        volume,
+        setVolume,
+        isPlaylistLoading,
+        playTrack,
+        togglePlay,
+        playNext,
+        playPrevious,
+        repeatMode,
+        setRepeatMode,
+        isShuffleOn,
+        setIsShuffleOn,
       }}
     >
       {children}
       {/* 全局音频元素 */}
-      <audio 
+      <audio
         ref={audioRef}
         style={{ display: 'none' }}
       />
     </AudioContext.Provider>
-  );
-};
+  )
+}

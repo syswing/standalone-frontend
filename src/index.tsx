@@ -14,13 +14,13 @@ const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
 root.render(
   <Provider store={store}>
     <ConfirmProvider>
-      <BrowserRouter>
-        <SnackbarProvider>
-          <AudioProvider>
+      <AudioProvider>
+        <BrowserRouter>
+          <SnackbarProvider>
             <App />
-          </AudioProvider>
-        </SnackbarProvider>
-      </BrowserRouter>
+          </SnackbarProvider>
+        </BrowserRouter>
+      </AudioProvider>
     </ConfirmProvider>
   </Provider>,
 )

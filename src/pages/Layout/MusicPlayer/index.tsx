@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import {
   Box,
   Typography,
@@ -29,7 +29,6 @@ import {
   RepeatOne,
   LibraryMusic,
 } from '@mui/icons-material'
-import action from 'request/action'
 import { useAudio } from 'contexts/AudioContext'
 
 interface Track {
@@ -118,24 +117,36 @@ const PlaylistItem = styled(ListItemButton)(({ theme }) => ({
   },
 }))
 
-const isDev = process.env.NODE_ENV === 'development'
 const ITEMS_PER_PAGE = 8 // 每页显示10首歌
 
 const MusicPlayer: React.FC = () => {
-  const { audioRef, isMusicPlaying, setIsMusicPlaying } = useAudio()
-  const [playlist, setPlaylist] = useState<Track[]>([])
-  const [currentTrackIndex, setCurrentTrackIndex] = useState(0)
+  const {
+    audioRef,
+    isMusicPlaying,
+    playlist,
+    currentTrack,
+    currentTrackIndex,
+    volume,
+    setVolume,
+    isPlaylistLoading,
+    playTrack,
+    togglePlay,
+    playNext,
+    playPrevious,
+    repeatMode,
+    setRepeatMode,
+    isShuffleOn,
+    setIsShuffleOn,
+  } = useAudio()
+
+
+
+  // 本地状态（仅UI相关）
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
-  const [volume, setVolume] = useState(70)
   const [isMuted, setIsMuted] = useState(false)
-  const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off')
-  const [isShuffleOn, setIsShuffleOn] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [isPlaylistLoading, setIsPlaylistLoading] = useState(true)
-  const [currentPage, setCurrentPage] = useState(1) // 当前页码
-
-  const currentTrack = playlist[currentTrackIndex]
+  const [currentPage, setCurrentPage] = useState(1)
 
   // 计算分页
   const totalPages = Math.ceil(playlist.length / ITEMS_PER_PAGE)
@@ -151,49 +162,6 @@ const MusicPlayer: React.FC = () => {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`
   }
 
-  // 播放/暂停
-  const togglePlay = async () => {
-    console.log('togglePlay', audioRef)
-    if (!audioRef.current) return
-
-    try {
-      if (isMusicPlaying) {
-        audioRef.current.pause()
-      } else {
-        setIsLoading(true)
-        await audioRef.current.play()
-      }
-    } catch (error) {
-      console.error('播放错误:', error)
-      setIsMusicPlaying(false)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  // 上一曲
-  const playPrevious = () => {
-    setCurrentTrackIndex((prev) => (prev === 0 ? playlist.length - 1 : prev - 1))
-  }
-
-  // 下一曲
-  const playNext = () => {
-    if (repeatMode === 'one') {
-      if (audioRef.current) {
-        audioRef.current.currentTime = 0
-        audioRef.current.play().catch(console.error)
-      }
-      return
-    }
-
-    if (isShuffleOn) {
-      const randomIndex = Math.floor(Math.random() * playlist.length)
-      setCurrentTrackIndex(randomIndex)
-    } else {
-      setCurrentTrackIndex((prev) => (prev === playlist.length - 1 ? 0 : prev + 1))
-    }
-  }
-
   // 切换重复模式
   const toggleRepeatMode = () => {
     setRepeatMode((prev) => {
@@ -207,7 +175,7 @@ const MusicPlayer: React.FC = () => {
   const toggleShuffle = () => {
     setIsShuffleOn((prev) => !prev)
   }
-  
+
   // 处理进度条变化（实时更新UI）
   const handleProgressChange = (_: Event, value: number | number[]) => {
     const newTime = value as number
@@ -237,18 +205,12 @@ const MusicPlayer: React.FC = () => {
     }
   }
 
-  //  
+  //
   const toggleMute = () => {
     setIsMuted((prev) => !prev)
     if (audioRef.current) {
       audioRef.current.muted = !isMuted
     }
-  }
-
-  // 选择歌曲
-  const selectTrack = (index: number) => {
-    setCurrentTrackIndex(index)
-    // 不在这里设置播放状态，让音频事件监听器处理
   }
 
   // 处理分页变化
@@ -258,147 +220,47 @@ const MusicPlayer: React.FC = () => {
 
   // 当选中的歌曲改变时，自动跳转到对应页面
   useEffect(() => {
-    console.log('3')
     const pageOfCurrentTrack = Math.floor(currentTrackIndex / ITEMS_PER_PAGE) + 1
     if (pageOfCurrentTrack !== currentPage) {
       setCurrentPage(pageOfCurrentTrack)
     }
   }, [currentTrackIndex])
 
-  // 音频事件监听
+  // 音频事件监听（仅监听UI相关的事件）
   useEffect(() => {
-    console.log('2')
     const audio = audioRef.current
     if (!audio) return
 
     const updateTime = () => {
-      console.log('updateTime')
-      return setCurrentTime(audio.currentTime)
+      if (audioRef.current) {
+        setCurrentTime(audioRef.current.currentTime)
+      }
     }
     const updateDuration = () => {
-      if (audio.duration && !isNaN(audio.duration)) {
-        setDuration(audio.duration)
-      }
-    }
-    const handleEnded = () => {
-      if (repeatMode === 'one') {
-        audio.currentTime = 0
-        audio.play().catch(console.error)
-      } else if (repeatMode === 'all' || currentTrackIndex < playlist.length - 1) {
-        playNext()
-      } else {
-        setIsMusicPlaying(false)
+      if (audioRef.current?.duration && !isNaN(audioRef.current.duration)) {
+        setDuration(audioRef.current.duration)
       }
     }
 
-    const handleCanPlay = () => {
-      setIsLoading(false)
-    }
+    const handleCanPlay = () => setIsLoading(false)
+    const handleWaiting = () => setIsLoading(true)
+    const handleError = () => setIsLoading(false)
 
-    const handleWaiting = () => {
-      setIsLoading(true)
-    }
-
-    const handleError = (e: ErrorEvent) => {
-      console.error('音频加载错误:', e)
-      setIsLoading(false)
-      setIsMusicPlaying(false)
-    }
-
-    const handlePlay = () => {
-      setIsMusicPlaying(true)
-    }
-
-    const handlePause = () => {
-      setIsMusicPlaying(false)
-    }
 
     audio.addEventListener('timeupdate', updateTime)
     audio.addEventListener('loadedmetadata', updateDuration)
-    audio.addEventListener('ended', handleEnded)
     audio.addEventListener('canplay', handleCanPlay)
     audio.addEventListener('waiting', handleWaiting)
-    audio.addEventListener('error', handleError as any)
-    audio.addEventListener('play', handlePlay)
-    audio.addEventListener('pause', handlePause)
+    audio.addEventListener('error', handleError)
 
     return () => {
       audio.removeEventListener('timeupdate', updateTime)
       audio.removeEventListener('loadedmetadata', updateDuration)
-      audio.removeEventListener('ended', handleEnded)
       audio.removeEventListener('canplay', handleCanPlay)
       audio.removeEventListener('waiting', handleWaiting)
-      audio.removeEventListener('error', handleError as any)
-      audio.removeEventListener('play', handlePlay)
-      audio.removeEventListener('pause', handlePause)
+      audio.removeEventListener('error', handleError)
     }
-  }, [currentTrackIndex, repeatMode, audioRef, setIsMusicPlaying])
-
-  // 切换歌曲时自动播放
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio || !currentTrack) return
-
-    // 重置状态
-    setCurrentTime(0)
-    setDuration(0)
-
-    // 设置新的音频源
-    audio.src = currentTrack.url
-
-    if (isMusicPlaying) {
-      setIsLoading(true)
-      const playAudio = async () => {
-        try {
-          await audio.play()
-        } catch (error) {
-          console.error('自动播放失败:', error)
-          setIsMusicPlaying(false)
-        }
-      }
-      playAudio()
-    }
-  }, [currentTrackIndex, currentTrack])
-
-  // 初始化音量和获取播放列表
-  useEffect(() => {
-    console.log('5')
-    if (audioRef.current) {
-      audioRef.current.volume = volume / 100
-    }
-
-    const fetchPlaylist = async () => {
-      setIsPlaylistLoading(true)
-      try {
-        const result = await action({
-          path: '/Music/all',
-        })
-
-        console.log('all music :', result)
-
-        if (result?.data && Array.isArray(result.data)) {
-          const transformedPlaylist: Track[] = result.data.map((item: any, index: number) => ({
-            id: index + 1,
-            title: item.name?.replace(/\.(flac|mp3|wav|m4a)$/i, '') || '未知歌曲',
-            duration: item.duration || 0,
-            cover:
-              (isDev ? 'http://localhost:7777/api' : 'https://syswing.icu/api') + item.coverUrl ||
-              'https://picsum.photos/300/300?random=' + index,
-            url: (isDev ? 'http://localhost:7777/api' : 'https://syswing.icu/api') + item.playUrl || '',
-          }))
-
-          setPlaylist(transformedPlaylist)
-          console.log('Transformed playlist:', transformedPlaylist)
-        }
-      } catch (error) {
-        console.error('获取播放列表失败:', error)
-      } finally {
-        setIsPlaylistLoading(false)
-      }
-    }
-
-    fetchPlaylist()
-  }, [])
+  }, [audioRef,currentTrack])
 
   // 如果播放列表正在加载或为空，显示加载状态
   if (isPlaylistLoading) {
@@ -594,7 +456,7 @@ const MusicPlayer: React.FC = () => {
                 <React.Fragment key={track.id}>
                   <PlaylistItem
                     selected={actualIndex === currentTrackIndex}
-                    onClick={() => selectTrack(actualIndex)}
+                    onClick={() => playTrack(actualIndex)}
                     sx={{
                       backgroundColor: actualIndex === currentTrackIndex ? 'rgba(255,255,255,0.1)' : 'transparent',
                     }}
