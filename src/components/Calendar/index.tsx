@@ -1,20 +1,6 @@
 import React, { useState, useMemo } from 'react'
-import {
-  Box,
-  Paper,
-  Typography,
-  IconButton,
-  Grid,
-  styled,
-  Chip,
-  useTheme,
-  useMediaQuery,
-} from '@mui/material'
-import {
-  ChevronLeft,
-  ChevronRight,
-  Today,
-} from '@mui/icons-material'
+import { Box, Paper, Typography, IconButton, Grid, styled, Chip, useTheme, useMediaQuery } from '@mui/material'
+import { ChevronLeft, ChevronRight, Today } from '@mui/icons-material'
 import { getLunarDate, getSolarTerm, getHoliday, getConstellation } from './utils'
 import useWindowSize from '../../hooks/useWindowSize'
 import { getResponsiveFontSize } from '../../utils/responsiveFontSize'
@@ -30,6 +16,7 @@ const CalendarContainer = styled(Paper)(({ theme }) => ({
   },
   [theme.breakpoints.down('xs')]: {
     padding: theme.spacing(1),
+    borderRadius: theme.spacing(1),
   },
 }))
 
@@ -43,6 +30,10 @@ const CalendarHeader = styled(Box)(({ theme }) => ({
   [theme.breakpoints.down('sm')]: {
     marginBottom: theme.spacing(2),
   },
+  '@media (max-width: 360px)': {
+    marginBottom: theme.spacing(1),
+    gap: theme.spacing(1),
+  },
 }))
 
 const WeekDayHeader = styled(Box)(({ theme }) => ({
@@ -55,6 +46,10 @@ const WeekDayHeader = styled(Box)(({ theme }) => ({
     gap: theme.spacing(0.5),
     marginBottom: theme.spacing(1),
   },
+  '@media (max-width: 360px)': {
+    gap: theme.spacing(0.25),
+    marginBottom: theme.spacing(0.5),
+  },
 }))
 
 const WeekDay = styled(Typography)(({ theme }) => ({
@@ -64,6 +59,9 @@ const WeekDay = styled(Typography)(({ theme }) => ({
   [theme.breakpoints.down('sm')]: {
     padding: theme.spacing(0.5),
   },
+  '@media (max-width: 360px)': {
+    padding: theme.spacing(0.25),
+  },
 }))
 
 const DaysGrid = styled(Box)(({ theme }) => ({
@@ -72,6 +70,9 @@ const DaysGrid = styled(Box)(({ theme }) => ({
   gap: theme.spacing(1),
   [theme.breakpoints.down('sm')]: {
     gap: theme.spacing(0.5),
+  },
+  '@media (max-width: 360px)': {
+    gap: theme.spacing(0.25),
   },
 }))
 
@@ -90,9 +91,7 @@ const DayBox = styled(Box, {
   cursor: 'pointer',
   transition: 'all 0.3s ease',
   border: `2px solid ${isToday ? theme.palette.primary.main : 'transparent'}`,
-  backgroundColor: isToday
-    ? theme.palette.primary.light + '20'
-    : 'transparent',
+  backgroundColor: isToday ? theme.palette.primary.light + '20' : 'transparent',
   opacity: isCurrentMonth ? 1 : 0.4,
   '&:hover': {
     backgroundColor: theme.palette.action.hover,
@@ -106,6 +105,11 @@ const DayBox = styled(Box, {
   [theme.breakpoints.down('sm')]: {
     padding: theme.spacing(0.5),
     borderRadius: theme.spacing(0.5),
+  },
+  '@media (max-width: 360px)': {
+    padding: theme.spacing(0.25),
+    borderRadius: theme.spacing(0.25),
+    border: `1px solid ${isToday ? theme.palette.primary.main : 'transparent'}`,
   },
 }))
 
@@ -140,6 +144,16 @@ const HolidayChip = styled(Chip)(({ theme }) => ({
       padding: '0 2px',
     },
   },
+  // 极小屏幕优化
+  '@media (max-width: 360px)': {
+    height: 12,
+    top: 0,
+    right: 0,
+    '& .MuiChip-label': {
+      padding: '0 1px',
+      fontSize: '7px',
+    },
+  },
 }))
 
 const InfoPanel = styled(Box)(({ theme }) => ({
@@ -150,6 +164,10 @@ const InfoPanel = styled(Box)(({ theme }) => ({
   [theme.breakpoints.down('sm')]: {
     marginTop: theme.spacing(2),
     padding: theme.spacing(1.5),
+  },
+  '@media (max-width: 360px)': {
+    marginTop: theme.spacing(1),
+    padding: theme.spacing(1),
   },
 }))
 
@@ -169,22 +187,27 @@ const Calendar: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
   const size = useWindowSize()
   const screenWidth = size.width || window.innerWidth
-  
+
   const [currentDate, setCurrentDate] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
 
   const weekDays = ['日', '一', '二', '三', '四', '五', '六']
 
   // 计算响应式字体大小
-  const fontSizes = useMemo(() => ({
-    title: getResponsiveFontSize(24, 18, 32, screenWidth),
-    weekDay: getResponsiveFontSize(14, 12, 16, screenWidth),
-    solarDay: getResponsiveFontSize(18, 14, 22, screenWidth),
-    lunarDay: getResponsiveFontSize(12, 10, 14, screenWidth),
-    holidayChip: getResponsiveFontSize(10, 8, 12, screenWidth),
-    infoTitle: getResponsiveFontSize(18, 16, 20, screenWidth),
-    infoBody: getResponsiveFontSize(14, 12, 16, screenWidth),
-  }), [screenWidth])
+  const fontSizes = useMemo(() => {
+    // 针对极小屏幕（<360px）进行特殊处理
+    const isExtraSmall = screenWidth < 360
+
+    return {
+      title: isExtraSmall ? 16 : getResponsiveFontSize(24, 18, 32, screenWidth),
+      weekDay: isExtraSmall ? 10 : getResponsiveFontSize(14, 12, 16, screenWidth),
+      solarDay: isExtraSmall ? 12 : getResponsiveFontSize(18, 14, 22, screenWidth),
+      lunarDay: isExtraSmall ? 8 : getResponsiveFontSize(12, 10, 14, screenWidth),
+      holidayChip: isExtraSmall ? 7 : getResponsiveFontSize(10, 8, 12, screenWidth),
+      infoTitle: isExtraSmall ? 14 : getResponsiveFontSize(18, 16, 20, screenWidth),
+      infoBody: isExtraSmall ? 11 : getResponsiveFontSize(14, 12, 16, screenWidth),
+    }
+  }, [screenWidth])
 
   // 获取当前月份的所有日期信息
   const calendarDays = useMemo(() => {
@@ -281,23 +304,43 @@ const Calendar: React.FC = () => {
   return (
     <CalendarContainer>
       <CalendarHeader>
-        <Box display="flex" alignItems="center" gap={2}>
-          <IconButton onClick={handlePrevMonth} size={isMobile ? 'small' : 'medium'}>
+        <Box
+          display="flex"
+          alignItems="center"
+          gap={screenWidth < 360 ? 0.5 : 2}
+        >
+          <IconButton
+            onClick={handlePrevMonth}
+            size={screenWidth < 360 ? 'small' : isMobile ? 'small' : 'medium'}
+            sx={screenWidth < 360 ? { padding: '4px' } : {}}
+          >
             <ChevronLeft />
           </IconButton>
-          <Typography 
-            variant={isMobile ? 'h6' : 'h5'} 
+          <Typography
+            variant={isMobile ? 'h6' : 'h5'}
             fontWeight={600}
-            sx={{ fontSize: `${fontSizes.title}px` }}
+            sx={{
+              fontSize: `${fontSizes.title}px`,
+              whiteSpace: 'nowrap',
+            }}
           >
             {currentDate.getFullYear()}年 {currentDate.getMonth() + 1}月
           </Typography>
-          <IconButton onClick={handleNextMonth} size={isMobile ? 'small' : 'medium'}>
-            <ChevronRight />
+          <IconButton
+            onClick={handleNextMonth}
+            size={screenWidth < 360 ? 'small' : isMobile ? 'small' : 'medium'}
+            sx={screenWidth < 360 ? { padding: '4px' } : {}}
+          >
+            <ChevronRight fontSize={screenWidth < 360 ? 'small' : 'medium'} />
           </IconButton>
         </Box>
-        <IconButton onClick={handleToday} color="primary" size={isMobile ? 'small' : 'medium'}>
-          <Today />
+        <IconButton
+          onClick={handleToday}
+          color="primary"
+          size={screenWidth < 360 ? 'small' : isMobile ? 'small' : 'medium'}
+          sx={screenWidth < 360 ? { padding: '4px' } : {}}
+        >
+          <Today fontSize={screenWidth < 360 ? 'small' : 'medium'} />
         </IconButton>
       </CalendarHeader>
 
@@ -332,50 +375,63 @@ const Calendar: React.FC = () => {
                 sx={{ fontSize: `${fontSizes.holidayChip}px` }}
               />
             )}
-            <SolarDay 
+            <SolarDay
               isWeekend={day.isWeekend}
               sx={{ fontSize: `${fontSizes.solarDay}px` }}
             >
               {day.solar}
             </SolarDay>
-            <LunarDay sx={{ fontSize: `${fontSizes.lunarDay}px` }}>
-              {day.lunar}
-            </LunarDay>
+            <LunarDay sx={{ fontSize: `${fontSizes.lunarDay}px` }}>{day.lunar}</LunarDay>
           </DayBox>
         ))}
       </DaysGrid>
 
       {selectedDateInfo && (
         <InfoPanel>
-          <Typography 
-            variant="h6" 
+          <Typography
+            variant="h6"
             gutterBottom
             sx={{ fontSize: `${fontSizes.infoTitle}px` }}
           >
             日期详情
           </Typography>
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
-              <Typography 
-                variant="body2" 
+          <Grid
+            container
+            spacing={2}
+          >
+            <Grid
+              item
+              xs={12}
+              sm={6}
+            >
+              <Typography
+                variant="body2"
                 color="text.secondary"
                 sx={{ fontSize: `${fontSizes.infoBody}px` }}
               >
                 公历：{selectedDateInfo.date}
               </Typography>
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <Typography 
-                variant="body2" 
+            <Grid
+              item
+              xs={12}
+              sm={6}
+            >
+              <Typography
+                variant="body2"
                 color="text.secondary"
                 sx={{ fontSize: `${fontSizes.infoBody}px` }}
               >
                 农历：{selectedDateInfo.lunar}
               </Typography>
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <Typography 
-                variant="body2" 
+            <Grid
+              item
+              xs={12}
+              sm={6}
+            >
+              <Typography
+                variant="body2"
                 color="text.secondary"
                 sx={{ fontSize: `${fontSizes.infoBody}px` }}
               >
@@ -383,9 +439,13 @@ const Calendar: React.FC = () => {
               </Typography>
             </Grid>
             {selectedDateInfo.solarTerm && (
-              <Grid item xs={12} sm={6}>
-                <Typography 
-                  variant="body2" 
+              <Grid
+                item
+                xs={12}
+                sm={6}
+              >
+                <Typography
+                  variant="body2"
                   color="primary"
                   sx={{ fontSize: `${fontSizes.infoBody}px` }}
                 >
@@ -394,9 +454,12 @@ const Calendar: React.FC = () => {
               </Grid>
             )}
             {selectedDateInfo.holiday && (
-              <Grid item xs={12}>
-                <Typography 
-                  variant="body2" 
+              <Grid
+                item
+                xs={12}
+              >
+                <Typography
+                  variant="body2"
                   color="error"
                   sx={{ fontSize: `${fontSizes.infoBody}px` }}
                 >
@@ -406,7 +469,7 @@ const Calendar: React.FC = () => {
             )}
           </Grid>
         </InfoPanel>
-      )} 
+      )}
     </CalendarContainer>
   )
 }
