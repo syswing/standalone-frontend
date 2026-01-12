@@ -18,6 +18,14 @@ const CalendarContainer = styled(Paper)(({ theme }) => ({
     padding: theme.spacing(1),
     borderRadius: theme.spacing(1),
   },
+  '@media (max-width: 400px)': {
+    padding: theme.spacing(1),
+    borderRadius: theme.spacing(1),
+  },
+  '@media (max-width: 360px)': {
+    padding: theme.spacing(0.5),
+    borderRadius: theme.spacing(0.5),
+  },
 }))
 
 const CalendarHeader = styled(Box)(({ theme }) => ({
@@ -46,8 +54,12 @@ const WeekDayHeader = styled(Box)(({ theme }) => ({
     gap: theme.spacing(0.5),
     marginBottom: theme.spacing(1),
   },
-  '@media (max-width: 360px)': {
+  '@media (max-width: 400px)': {
     gap: theme.spacing(0.25),
+    marginBottom: theme.spacing(0.5),
+  },
+  '@media (max-width: 360px)': {
+    gap: 0,
     marginBottom: theme.spacing(0.5),
   },
 }))
@@ -59,8 +71,11 @@ const WeekDay = styled(Typography)(({ theme }) => ({
   [theme.breakpoints.down('sm')]: {
     padding: theme.spacing(0.5),
   },
-  '@media (max-width: 360px)': {
+  '@media (max-width: 400px)': {
     padding: theme.spacing(0.25),
+  },
+  '@media (max-width: 360px)': {
+    padding: 0,
   },
 }))
 
@@ -71,8 +86,11 @@ const DaysGrid = styled(Box)(({ theme }) => ({
   [theme.breakpoints.down('sm')]: {
     gap: theme.spacing(0.5),
   },
-  '@media (max-width: 360px)': {
+  '@media (max-width: 400px)': {
     gap: theme.spacing(0.25),
+  },
+  '@media (max-width: 360px)': {
+    gap: 0,
   },
 }))
 
@@ -106,10 +124,14 @@ const DayBox = styled(Box, {
     padding: theme.spacing(0.5),
     borderRadius: theme.spacing(0.5),
   },
-  '@media (max-width: 360px)': {
+  '@media (max-width: 400px)': {
     padding: theme.spacing(0.25),
     borderRadius: theme.spacing(0.25),
     border: `1px solid ${isToday ? theme.palette.primary.main : 'transparent'}`,
+  },
+  '@media (max-width: 360px)': {
+    padding: theme.spacing(0.125),
+    borderRadius: 0,
   },
 }))
 
@@ -197,15 +219,16 @@ const Calendar: React.FC = () => {
   const fontSizes = useMemo(() => {
     // 针对极小屏幕（<360px）进行特殊处理
     const isExtraSmall = screenWidth < 360
+    const isVerySmall = screenWidth < 400
 
     return {
-      title: isExtraSmall ? 16 : getResponsiveFontSize(24, 18, 32, screenWidth),
-      weekDay: isExtraSmall ? 10 : getResponsiveFontSize(14, 12, 16, screenWidth),
-      solarDay: isExtraSmall ? 12 : getResponsiveFontSize(18, 14, 22, screenWidth),
-      lunarDay: isExtraSmall ? 8 : getResponsiveFontSize(12, 10, 14, screenWidth),
-      holidayChip: isExtraSmall ? 7 : getResponsiveFontSize(10, 8, 12, screenWidth),
-      infoTitle: isExtraSmall ? 14 : getResponsiveFontSize(18, 16, 20, screenWidth),
-      infoBody: isExtraSmall ? 11 : getResponsiveFontSize(14, 12, 16, screenWidth),
+      title: isExtraSmall ? 14 : isVerySmall ? 16 : getResponsiveFontSize(24, 18, 32, screenWidth),
+      weekDay: isExtraSmall ? 9 : isVerySmall ? 10 : getResponsiveFontSize(14, 12, 16, screenWidth),
+      solarDay: isExtraSmall ? 11 : isVerySmall ? 12 : getResponsiveFontSize(18, 14, 22, screenWidth),
+      lunarDay: isExtraSmall ? 7 : isVerySmall ? 8 : getResponsiveFontSize(12, 10, 14, screenWidth),
+      holidayChip: isExtraSmall ? 6 : isVerySmall ? 7 : getResponsiveFontSize(10, 8, 12, screenWidth),
+      infoTitle: isExtraSmall ? 13 : isVerySmall ? 14 : getResponsiveFontSize(18, 16, 20, screenWidth),
+      infoBody: isExtraSmall ? 10 : isVerySmall ? 11 : getResponsiveFontSize(14, 12, 16, screenWidth),
     }
   }, [screenWidth])
 
