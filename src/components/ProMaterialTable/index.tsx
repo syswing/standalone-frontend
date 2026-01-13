@@ -35,13 +35,13 @@ interface Actions {
   editPath?: string
 }
 
-export default (props: {
+export default  React.forwardRef((props: {
   columns: Columns[]
   path: string
   pagination: Pagination
   actions?: Actions
   extraActions?: (params: any, dialogRef: any) => React.ReactNode
-}) => {
+}, ref) => {
 const parentTheme = useTheme()
  const theme = React.useMemo(
     () =>
@@ -157,6 +157,11 @@ const parentTheme = useTheme()
     [paginationModel.page, paginationModel.pageSize, props.path],
   )
 
+    // 暴露 refresh 方法给父组件
+  React.useImperativeHandle(ref, () => ({
+    refresh: () => refresh(true),
+  }))
+
   React.useEffect(() => {
     let active = true
     refresh(active)
@@ -244,4 +249,4 @@ const parentTheme = useTheme()
       </Box>
     </ThemeProvider>
   )
-}
+})

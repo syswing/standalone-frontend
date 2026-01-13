@@ -13,6 +13,8 @@ import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import { FormControl, InputLabel, MenuItem, Select } from '@mui/material'
 import ProMaterialTable from 'components/ProMaterialTable'
+import CloudUploadIcon from '@mui/icons-material/CloudUpload'
+import useSnackbar from 'components/SnackbarProvider/useSnackbar'
 
 export default () => {
   const size = useWindowSize()
@@ -20,7 +22,7 @@ export default () => {
 
   const [selectedPic, setSelectedPic] = React.useState<any>(null)
 
-  const { data, error, loading } = useRequest(async () => {
+  const { data, error, loading, refresh } = useRequest(async () => {
     const result = await action({
       path: '/picture/getPicPage',
       params: {
@@ -71,11 +73,84 @@ export default () => {
     handleClose()
   }
 
-  console.log('data', data)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const tableRef = React.useRef<any>(null)
+  const [uploading, setUploading] = React.useState(false)
+  const { showSnackbar } = useSnackbar()
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+
+    const file = files[0]
+
+    // 验证文件类型
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
+    if (!validTypes.includes(file.type)) {
+      showSnackbar('请上传有效的图片文件（JPG、PNG、GIF、WEBP）', 'error')
+      return
+    }
+
+    // 验证文件大小（例如限制为 10MB）
+    const maxSize = 10 * 1024 * 1024 // 10MB
+    if (file.size > maxSize) {
+      showSnackbar('图片大小不能超过 10MB', 'error')
+      return
+    }
+
+    setUploading(true)
+    try {
+      const res = await action({
+        path: '/picture/upload',
+        params: {
+          file: file,
+        },
+      })
+
+      if (res?.data) {
+        showSnackbar('图片上传成功', 'success')
+        // 刷新图片列表
+        tableRef.current.refresh(true)
+      } else {
+        showSnackbar('图片上传失败', 'error')
+      }
+    } catch (error) {
+      console.error('Upload error:', error)
+      showSnackbar('图片上传失败，请稍后重试', 'error')
+    } finally {
+      setUploading(false)
+      // 清空文件选择，允许重复上传同一文件
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    }
+  }
 
   return (
     <Box sx={{ height: size.height, overflowY: 'scroll' }}>
+      <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end' }}>
+        <Button
+          variant="contained"
+          startIcon={<CloudUploadIcon />}
+          onClick={handleUploadClick}
+          disabled={uploading}
+        >
+          {uploading ? '上传中...' : '上传图片'}
+        </Button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: 'none' }}
+          onChange={handleFileChange}
+        />
+      </Box>
       <ProMaterialTable
+        ref={tableRef}
         columns={[
           { field: 'name', headerName: '图片名称', width: 120 },
           { field: 'description', headerName: '描述', width: 120 },
@@ -91,7 +166,7 @@ export default () => {
           delPath: '/picture/deletePic',
         }}
         extraActions={(params) => {
-          return [ 
+          return [
             <Button
               key="extra_edit"
               variant="text"
@@ -100,30 +175,30 @@ export default () => {
               }}
             >
               编辑
-            </Button>
+            </Button>,
+            <Button
+              key="extra_copy"
+              variant="text"
+              onClick={() => {
+                const markdownPath = `![${params.description || params.name}](/api/picture/getPic?picName=${
+                  params.name
+                })`
+                navigator.clipboard
+                  .writeText(markdownPath)
+                  .then(() => {
+                    showSnackbar('Markdown 路径已复制到剪贴板', 'success')
+                  })
+                  .catch((err) => {
+                    console.error('复制失败:', err)
+                    showSnackbar('复制失败，请重试', 'error')
+                  })
+              }}
+            >
+              复制路径
+            </Button>,
           ]
         }}
       />
-
-      {/* <ImageList
-        variant="masonry"
-        cols={3}
-        gap={20}
-      >
-        {data?.data.map((item) => (
-          <ImageListItem
-            key={item.id}
-            onClick={() => handleOpen(item)}
-          >
-            <img
-              src={`/api/picture/getPic?picName=${item.name}`}
-              alt={item.description}
-              loading="lazy"
-            />
-          </ImageListItem>
-        ))}
-      </ImageList> */}
-
       {/* Dialog for editing picture */}
       <Dialog
         open={open}
