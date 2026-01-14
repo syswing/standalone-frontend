@@ -61,6 +61,17 @@ const Articles = () => {
     fetchArticleList()
   }, [])
 
+  const getBlogImage = (blog: any) => {
+    if (blog.main_pic_id) {
+      return `/api/picture/getPicById?id=${blog.main_pic_id}`
+    } else if (blog.tables) {
+      const picId = blog.tables[2].rows[2]
+      return `/api/picture/getPicById?id=${picId}`
+    } else {
+      return test1
+    }
+  }
+
   return (
     <>
       {outlet ? (
@@ -83,7 +94,7 @@ const Articles = () => {
                   <CardMedia
                     sx={{ height: 130, objectFit: 'cover' }}
                     component="img"
-                    image={blog.main_pic_id ? `/api/picture/getPicById?id=${blog.main_pic_id}` : test1}
+                    image={getBlogImage(blog)}
                     alt="green iguana"
                   />
                 </Grid>

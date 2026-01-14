@@ -152,6 +152,7 @@ export default () => {
       <ProMaterialTable
         ref={tableRef}
         columns={[
+          { field: 'id', headerName: '图片id', width: 60 },
           { field: 'name', headerName: '图片名称', width: 120 },
           { field: 'description', headerName: '描述', width: 120 },
           { field: 'adventure_id', headerName: '冒险ID', width: 120 },
