@@ -328,29 +328,7 @@ const MusicPlayer: React.FC = () => {
             </Typography>
           </Box>
 
-          {/* 进度条 */}
-          <Box sx={{ mb: 2 }}>
-            <Slider
-              value={currentTime}
-              min={0}
-              max={duration || 100}
-              onChange={handleProgressChange}
-              onChangeCommitted={handleProgressChangeCommitted}
-              sx={{
-                color: 'white',
-                '& .MuiSlider-thumb': {
-                  backgroundColor: 'white',
-                },
-                '& .MuiSlider-track': {
-                  backgroundColor: 'white',
-                },
-              }}
-            />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
-              <Typography variant="caption">{formatTime(currentTime)}</Typography>
-              <Typography variant="caption">{formatTime(duration)}</Typography>
-            </Box>
-          </Box>
+         
 
           {/* 控制按钮 */}
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, mb: 3 }}>
@@ -409,31 +387,6 @@ const MusicPlayer: React.FC = () => {
                 <RepeatOne sx={{ fontSize: 20 }} />
               )}
             </IconButton>
-          </Box>
-
-          {/* 音量控制 */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <IconButton
-              onClick={toggleMute}
-              sx={{ color: 'white' }}
-            >
-              {isMuted || volume === 0 ? <VolumeMute sx={{ fontSize: 20 }} /> : <VolumeUp sx={{ fontSize: 20 }} />}
-            </IconButton>
-            <Slider
-              value={volume}
-              min={0}
-              max={100}
-              onChange={handleVolumeChange}
-              sx={{
-                color: 'white',
-                '& .MuiSlider-thumb': {
-                  backgroundColor: 'white',
-                },
-                '& .MuiSlider-track': {
-                  backgroundColor: 'white',
-                },
-              }}
-            />
           </Box>
         </Grid>
 

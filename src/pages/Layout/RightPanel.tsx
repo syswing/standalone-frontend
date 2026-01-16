@@ -151,11 +151,11 @@ const RightPanel: React.FC<RightPanelProps> = ({
           transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
           animation: isMusicPlaying ? 'pulse 2s ease-in-out infinite' : 'none',
           '&:hover': {
-            transform: isMusicPlaying ? 'scale(1.1) translateY(-2px)' : 'scale(1.1) translateY(-2px)',
-            boxShadow: isMusicPlaying ? '0 12px 28px rgba(102, 126, 234, 0.6)' : '0 12px 28px rgba(245, 87, 108, 0.6)',
+            transform: isMusicPlaying ? 'scale(1.1) translateY(-2px) ' : 'scale(1.1) translateY(-2px)',
+            boxShadow: isMusicPlaying ? '0 12px 28px rgba(102, 126, 234, 0.6) ' : '0 12px 28px rgba(245, 87, 108, 0.6) ',
           },
           '&:active': {
-            transform: 'scale(0.95)',
+            transform: 'scale(0.95) ',
           },
           '@keyframes pulse': {
             '0%, 100%': {
@@ -288,11 +288,11 @@ const RightPanel: React.FC<RightPanelProps> = ({
           zIndex: 2,
           transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
           '&:hover': {
-            transform: 'scale(1.1) translateY(-2px)',
-            boxShadow: '0 12px 28px rgba(76, 175, 80, 0.6)',
+            transform: 'scale(1.1) translateY(-2px) !important',
+            boxShadow: '0 12px 28px rgba(76, 175, 80, 0.6) !important',
           },
           '&:active': {
-            transform: 'scale(0.95)',
+            transform: 'scale(0.95) !important  ',
           },
         }}
       >

@@ -243,7 +243,66 @@ export function getSolarTerm(date: Date): string | undefined {
   
   return undefined
 }
+const holidayAdjustments: {
+  [year: number]: {
+    holidays: string[]
+    workdays: string[]
+  }
+} = {
+  2024: {
+    holidays: [
+      '1-1', // 元旦
+      '2-10', '2-11', '2-12', '2-13', '2-14', '2-15', '2-16', '2-17', // 春节
+      '4-4', '4-5', '4-6', // 清明节
+      '5-1', '5-2', '5-3', '5-4', '5-5', // 劳动节
+      '6-10', // 端午节
+      '9-15', '9-16', '9-17', // 中秋节
+      '10-1', '10-2', '10-3', '10-4', '10-5', '10-6', '10-7', // 国庆节
+    ],
+    workdays: [
+      '2-4', // 周日，春节调休
+      '2-18', // 周日，春节调休
+      '4-7', // 周日，清明节调休
+      '4-28', // 周日，劳动节调休
+      '5-11', // 周六，劳动节调休
+      '9-14', // 周六，中秋节调休
+      '9-29', // 周日，国庆节调休
+      '10-12', // 周六，国庆节调休
+    ],
+  },
+  // 可以根据需要添加更多年份的数据
+}
 
+export type DayStatus = 'workday' | 'weekend' | 'holiday'
+
+export function getDayStatus(date: Date): DayStatus {
+  const year = date.getFullYear()
+  const month = date.getMonth() + 1
+  const day = date.getDate()
+  const dayOfWeek = date.getDay()
+  const dateStr = `${month}-${day}`
+
+  const adjustments = holidayAdjustments[year]
+
+  if (adjustments) {
+    // 检查是否是调休上班日
+    if (adjustments.workdays.includes(dateStr)) {
+      return 'workday'
+    }
+    // 检查是否是法定节假日
+    if (adjustments.holidays.includes(dateStr)) {
+      return 'holiday'
+    }
+  }
+
+  // 检查是否是周末
+  if (dayOfWeek === 0 || dayOfWeek === 6) {
+    return 'weekend'
+  }
+
+  // 默认是工作日
+  return 'workday'
+}
 // 获取节日
 export function getHoliday(date: Date): string | undefined {
   const month = date.getMonth() + 1

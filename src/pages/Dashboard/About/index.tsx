@@ -37,7 +37,7 @@ const About = () => {
             关于我
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            资深二次元，平时喜欢玩MOBA类游戏和沙盒类游戏。休息的时候会看直播。
+            二次元宅，平时喜欢玩MOBA类游戏和沙盒类游戏。休息的时候会看直播。
           </Typography>
           <Stack spacing={1.5}>
             <Stack direction="row" alignItems="center" spacing={1.5}>
