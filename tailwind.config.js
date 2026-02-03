@@ -1,6 +1,5 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  important: true,
   content: [
     "./src/**/*.{js,jsx,ts,tsx}",
   ],
@@ -8,5 +7,9 @@ module.exports = {
     extend: {},
   },
   plugins: [],
+  corePlugins: {
+    preflight: true,
+  },
+  // 添加 important 选项，但排除 katex
+  important: false,
 }
-
