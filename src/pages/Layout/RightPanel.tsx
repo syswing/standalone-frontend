@@ -3,6 +3,8 @@ import { Pause, MusicNote, Brightness4, Brightness7 } from '@mui/icons-material'
 import KeyboardTab from '@mui/icons-material/KeyboardTab'
 import MarkdownToc from 'pages/Dashboard/Articles/MarkdownToc'
 import { Box, Grid, Typography, Fab, Drawer } from '@mui/material'
+import Calendar from 'components/Calendar'
+import About from 'pages/Dashboard/About'
 
 interface RightPanelProps {
   isMobile: boolean
@@ -116,29 +118,17 @@ const RightPanel: React.FC<RightPanelProps> = ({
           flexDirection: 'column',
         }}
       >
-        {isMiddleCollapsed && bingPic?.images?.[currentPic] && (
-          <Box
-            style={{
-              color: 'white',
-              textShadow: isDarkMode ? '1px 1px 2px rgba(0, 0, 0, 0.8)' : 'none',
-              marginBottom: '20px',
-            }}
-          >
-            <Typography variant="h6" style={{ marginBottom: '10px' }}>
-              {bingPic.images[currentPic].title}
-            </Typography>
-            <Typography variant="body2">{bingPic.images[currentPic].copyright}</Typography>
-            <Typography variant="body2">图片素材来自于@bing</Typography>
-          </Box>
-        )}
-        
+        {isMiddleCollapsed && bingPic?.images?.[currentPic] && <About bingPic={bingPic}/>}
+
+     
+
         {!isMiddleCollapsed && currentBlog?.tocContent && (
           <Box style={{ flex: 1 }}>
             <MarkdownToc />
           </Box>
         )}
       </Box>
-
+      <Calendar />
       {/* 音乐播放按钮 */}
       <Fab
         aria-label="music-tab"
@@ -152,7 +142,9 @@ const RightPanel: React.FC<RightPanelProps> = ({
           animation: isMusicPlaying ? 'pulse 2s ease-in-out infinite' : 'none',
           '&:hover': {
             transform: isMusicPlaying ? 'scale(1.1) translateY(-2px) ' : 'scale(1.1) translateY(-2px)',
-            boxShadow: isMusicPlaying ? '0 12px 28px rgba(102, 126, 234, 0.6) ' : '0 12px 28px rgba(245, 87, 108, 0.6) ',
+            boxShadow: isMusicPlaying
+              ? '0 12px 28px rgba(102, 126, 234, 0.6) '
+              : '0 12px 28px rgba(245, 87, 108, 0.6) ',
           },
           '&:active': {
             transform: 'scale(0.95) ',

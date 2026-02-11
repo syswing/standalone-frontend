@@ -15,6 +15,7 @@ import {
   styled,
   CircularProgress,
   Pagination,
+  useTheme
 } from '@mui/material'
 import {
   PlayArrow,
@@ -42,12 +43,13 @@ interface Track {
 const PlayerContainer = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(3),
   borderRadius: theme.spacing(2),
-  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-  color: 'white',
+  background: 'transparent',
+  color: theme.palette.mode === 'dark' ? 'white' : theme.palette.text.primary,
 }))
 
-const DefaultCover: React.FC = () => (
-  <Box
+const DefaultCover: React.FC = () => {
+  const theme = useTheme()
+  return <Box
     sx={{
       width: '100%',
       paddingTop: '100%',
@@ -62,7 +64,7 @@ const DefaultCover: React.FC = () => (
     <LibraryMusic
       sx={{
         fontSize: '40%',
-        color: 'white',
+        color: theme.palette.mode === 'dark' ? 'white' : theme.palette.text.primary,
         opacity: 0.5,
         position: 'absolute',
         top: '50%',
@@ -73,7 +75,7 @@ const DefaultCover: React.FC = () => (
       }}
     />
   </Box>
-)
+}
 
 const CoverImage: React.FC<{ src?: string }> = ({ src }) => {
   const [error, setError] = useState(false)
@@ -107,12 +109,12 @@ const PlaylistItem = styled(ListItemButton)(({ theme }) => ({
   borderRadius: theme.spacing(1),
   marginBottom: theme.spacing(1),
   '&:hover': {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)',
   },
   '&.Mui-selected': {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.08)',
     '&:hover': {
-      backgroundColor: 'rgba(255, 255, 255, 0.25)',
+      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.25)' : 'rgba(0, 0, 0, 0.12)',
     },
   },
 }))
@@ -120,6 +122,7 @@ const PlaylistItem = styled(ListItemButton)(({ theme }) => ({
 const ITEMS_PER_PAGE = 8 // 每页显示10首歌
 
 const MusicPlayer: React.FC = () => {
+  const theme = useTheme() // 添加这一行
   const {
     audioRef,
     isMusicPlaying,
@@ -295,6 +298,8 @@ const MusicPlayer: React.FC = () => {
     )
   }
 
+    const iconColor = theme.palette.mode === 'dark' ? 'white' : theme.palette.text.primary
+
   return (
     <PlayerContainer>
       <Grid
@@ -334,13 +339,13 @@ const MusicPlayer: React.FC = () => {
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, mb: 3 }}>
             <IconButton
               onClick={toggleShuffle}
-              sx={{ color: 'white' }}
+              sx={{ color: iconColor }}
             >
               <Shuffle sx={{ fontSize: 20 }} />
             </IconButton>
             <IconButton
               onClick={playPrevious}
-              sx={{ color: 'white' }}
+              sx={{ color: iconColor }}
             >
               <SkipPrevious sx={{ fontSize: 30 }} />
             </IconButton>
@@ -348,9 +353,11 @@ const MusicPlayer: React.FC = () => {
               onClick={togglePlay}
               disabled={isLoading}
               sx={{
-                backgroundColor: 'white',
-                color: '#667eea',
-                '&:hover': { backgroundColor: '#f0f0f0' },
+                backgroundColor: theme.palette.mode === 'dark' ? 'white' : theme.palette.primary.main,
+                color: theme.palette.mode === 'dark' ? '#667eea' : 'white',
+                '&:hover': {
+                  backgroundColor: theme.palette.mode === 'dark' ? '#f0f0f0' : theme.palette.primary.dark,
+                },
                 width: 50,
                 height: 50,
               }}
@@ -371,13 +378,13 @@ const MusicPlayer: React.FC = () => {
             </IconButton>
             <IconButton
               onClick={playNext}
-              sx={{ color: 'white' }}
+              sx={{ color: iconColor }}
             >
               <SkipNext sx={{ fontSize: 30 }} />
             </IconButton>
             <IconButton
               onClick={toggleRepeatMode}
-              sx={{ color: 'white' }}
+              sx={{ color: iconColor }}
             >
               {repeatMode === 'off' ? (
                 <Repeat sx={{ fontSize: 20 }} />

@@ -41,7 +41,7 @@ interface Track {
 const PlayerContainer = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(3),
   borderRadius: theme.spacing(2),
-  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+  background: 'transparent',
   color: 'white',
 }))
 

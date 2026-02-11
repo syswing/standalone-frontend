@@ -5,13 +5,16 @@ import { Box, Button, FormControlLabel, ListItemText, Stack, Switch, Typography,
 import shadows from '@mui/material/styles/shadows'
 import { styled, ThemeProvider, createTheme } from '@mui/material/styles'
 import React from 'react'
+import { useTheme } from '@mui/material'
 
 const StyledListItemButton = styled(ListItemButton)<{ component?: React.ElementType; color: string; matched?: number }>(
   ({ color, matched }) => {
+    const parentTheme = useTheme()
+    const isDarkMode = parentTheme.palette.mode === 'dark'
+
     const matchedStyle = matched
       ? {
-          color: '#fff',
-          backgroundColor: colors[`${color}`][400],
+          backgroundColor: 'transparent',
           boxShadow: shadows[2],
         }
       : {}
@@ -22,10 +25,11 @@ const StyledListItemButton = styled(ListItemButton)<{ component?: React.ElementT
       width: '100%',
       minHeight: '48px',
       padding: '12px 16px',
+      color:  isDarkMode? '#c9d1d9' : '#24292f',
       ...matchedStyle,
       '&:hover': {
-        color: '#fff',
-        backgroundColor: colors[`${color}`][400],
+        color:  isDarkMode? '#c9d1d9' : '#24292f',
+        backgroundColor: 'transparent',
         transform: 'translateX(4px)',
       },
       '& > a': {
@@ -55,8 +59,8 @@ const MatchedLink = ({ to, primary }) => {
       }}
       to={to}
     >
-      <StyledListItemButton 
-        matched={match ? 1 : 0} 
+      <StyledListItemButton
+        matched={match ? 1 : 0}
         color={'blue'}
         sx={{
           width: '100%',
@@ -81,18 +85,18 @@ const MatchedLink = ({ to, primary }) => {
   )
 }
 
-const NavBar = ({ routes = [] } : any) => {
+const NavBar = ({ routes = [] }: any) => {
   // 过滤掉已删除和非激活的路由
-  const activeRoutes = routes.filter(route => !route.isDeleted && route.isActive)
+  const activeRoutes = routes.filter((route) => !route.isDeleted && route.isActive)
 
   return (
     <Box>
       <List>
         {activeRoutes.map((route) => (
-          <MatchedLink 
-            key={route.id} 
-            to={route.path} 
-            primary={route.title || route.name} 
+          <MatchedLink
+            key={route.id}
+            to={route.path}
+            primary={route.title || route.name}
           />
         ))}
       </List>
