@@ -65,7 +65,7 @@ const Articles = () => {
     if (blog.main_pic_id) {
       return `/api/picture/getPicById?id=${blog.main_pic_id}`
     } else if (blog.tables) {
-      const picId = blog.tables[2].rows[2]
+      const picId = blog.tables?.[2]?.rows?.[2]
       return `/api/picture/getPicById?id=${picId}`
     } else {
       return test1
