@@ -10,8 +10,6 @@ import {
   Grid,
   Typography,
 } from '@mui/material'
-import th2 from '../../../images/th2.jpeg' 
-import test1 from '../../../images/test1.jpg'
 import action from '../../../request/action'
 import { useDispatch, useSelector } from 'react-redux'
 import { setBlogList } from '../../../store/blogList'
@@ -26,6 +24,12 @@ import useWindowSize from 'hooks/useWindowSize'
 import VisitArticle from './VisitArticle'
 import CommentArticle from './CommentArticle'
 import CommentList from './CommentList'
+
+const bgs = [
+  require('images/bgs/test1.jpg'),
+  require('images/bgs/th.jpeg'),
+  require('images/bgs/th2.jpeg'),
+]
 
 const Articles = () => {
   const dispatch = useDispatch()
@@ -53,23 +57,30 @@ const Articles = () => {
         path: '/MD/mdList',
       })
 
-      dispatch(setBlogList([
-        ...result.data,
-        ...result2.data
-      ])) 
+      dispatch(setBlogList([...result.data, ...result2.data]))
     }
     fetchArticleList()
   }, [])
 
   const getBlogImage = (blog: any) => {
+    console.log(blog)
     if (blog.main_pic_id) {
       return `/api/picture/getPicById?id=${blog.main_pic_id}`
     } else if (blog.tables) {
       const picId = blog.tables?.[2]?.rows?.[2]
-      return `/api/picture/getPicById?id=${picId}`
+      if (picId) {
+        return `/api/picture/getPicById?id=${picId}`
+      } else {
+        return getRandomBg()
+      }
     } else {
-      return test1
+      return getRandomBg()
     }
+  }
+
+  const getRandomBg = () => {
+    const randomIndex = Math.floor(Math.random() * bgs.length)
+    return bgs[randomIndex]
   }
 
   return (
