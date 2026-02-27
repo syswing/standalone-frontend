@@ -4,7 +4,8 @@ import React, { useEffect } from 'react'
 import action from '../../../../request/action'
 import { setBlogMd } from '../../../../store/currentBlog'
 import { Paper, useTheme } from '@mui/material'
-// import 'katex/dist/katex.min.css'
+
+
 
 const BlogMd = () => {
   const location = useLocation() as any
@@ -55,6 +56,12 @@ const BlogMd = () => {
       }
     }
   }, [isDarkMode])
+
+  // console.log('currentBlog',currentBlog?.content)
+
+  // const html = markdownIt.render(currentBlog?.content || '')
+
+  console.log('Rendered HTML:', currentBlog?.dom)
 
   return (
     <Paper

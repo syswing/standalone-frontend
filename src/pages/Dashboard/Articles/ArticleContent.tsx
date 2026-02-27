@@ -6,6 +6,16 @@ import DeepseekChat from 'components/DeepseekChat'
 import { useDispatch, useSelector } from 'react-redux'
 import useWindowSize from 'hooks/useWindowSize'
 import { Grid, Paper, CircularProgress, Alert, useTheme } from '@mui/material'
+import MarkdownIt from 'markdown-it'
+import mk from 'markdown-it-katex'
+
+const markdownIt = new MarkdownIt({
+  html: true,
+  linkify: true,
+  typographer: true
+})
+markdownIt.use(mk, {"throwOnError" : false, "errorColor" : " #cc0000"});
+
 
 export default () => {
   const divRef = React.useRef<any>(null)
@@ -180,6 +190,8 @@ export default () => {
     )
   }
 
+  console.log('currentBlog', currentBlog)
+
   return (
     <Grid container spacing={2}>
       <Grid
@@ -212,7 +224,7 @@ export default () => {
                 background: 'transparent',
                 color: isDarkMode ? '#c9d1d9' : '#24292f',
               }}
-              dangerouslySetInnerHTML={{ __html: currentBlog.md || '' }}
+              dangerouslySetInnerHTML={{ __html: markdownIt.render(currentBlog.content || '') }}
             ></div>
           )}
         </Paper>

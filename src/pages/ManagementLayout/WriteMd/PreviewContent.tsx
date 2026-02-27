@@ -1,14 +1,15 @@
 import React, { useEffect } from 'react'
 import MarkdownIt from 'markdown-it'
 import { useTheme } from '@mui/material'
-// import mk from 'markdown-it-katex'
-// import 'katex/dist/katex.min.css'
-import { katex } from "@mdit/plugin-katex";
-const markdownIt = new MarkdownIt()
+import mk from 'markdown-it-katex'
 
-markdownIt.use(katex,{
-  output:'mathml'
+const markdownIt = new MarkdownIt({
+  html: true,
+  linkify: true,
+  typographer: true
 })
+markdownIt.use(mk, {"throwOnError" : false, "errorColor" : " #cc0000"});
+
 
 export default ({ mdContent }) => {
   const parentTheme = useTheme()
@@ -29,31 +30,17 @@ export default ({ mdContent }) => {
 
     document.head.appendChild(link)
 
-    // 添加 KaTeX vlist 修复样式
-    // const katexFixStyle = document.createElement('style')
-    // katexFixStyle.id = 'katex-vlist-fix'
-    // katexFixStyle.textContent = `
-    //   .katex .vlist > span {
-    //     display: block;
-    //     height: 6px;
-    //     position: relative;
-    //   }
-    // `
-    // document.head.appendChild(katexFixStyle)
-
     return () => {
       const styleToRemove = document.getElementById('markdown-theme-style')
       if (styleToRemove) {
         styleToRemove.remove()
       }
-      const katexStyleToRemove = document.getElementById('katex-vlist-fix')
-      if (katexStyleToRemove) {
-        katexStyleToRemove.remove()
-      }
     }
   }, [isDarkMode])
 
   const html = markdownIt.render(mdContent)
+
+  console.log('Rendered HTML:', html)
 
   return (
     <div
@@ -67,7 +54,6 @@ export default ({ mdContent }) => {
       dangerouslySetInnerHTML={{
         __html: html,
       }}
-    />
-    
+    ></div>
   )
 }
