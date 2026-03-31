@@ -10,6 +10,12 @@ const markdownIt = new MarkdownIt({
 })
 markdownIt.use(mk, {"throwOnError" : false, "errorColor" : " #cc0000"});
 
+const normalizeKatexDelimiters = (content: string) => {
+  return content
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, formula) => `$$${formula}$$`)
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, formula) => `$${formula}$`)
+}
+
 
 export default ({ mdContent }) => {
   const parentTheme = useTheme()
@@ -38,7 +44,7 @@ export default ({ mdContent }) => {
     }
   }, [isDarkMode])
 
-  const html = markdownIt.render(mdContent)
+  const html = markdownIt.render(normalizeKatexDelimiters(mdContent))
 
   console.log('Rendered HTML:', html)
 

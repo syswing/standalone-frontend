@@ -16,6 +16,10 @@ const markdownIt = new MarkdownIt({
 })
 markdownIt.use(mk, {"throwOnError" : false, "errorColor" : " #cc0000"});
 
+const normalizeKatexDelimiters = (content: string) => {
+  return content.replace(/\\\[([\s\S]+?)\\\]/g, (_, formula) => `$$${formula}$$`).replace(/\\\(([\s\S]+?)\\\)/g, (_, formula) => `$${formula}$`)
+}
+
 
 export default () => {
   const divRef = React.useRef<any>(null)
@@ -224,7 +228,8 @@ export default () => {
                 background: 'transparent',
                 color: isDarkMode ? '#c9d1d9' : '#24292f',
               }}
-              dangerouslySetInnerHTML={{ __html: markdownIt.render(currentBlog.content || '') }}
+              lang="latex"
+              dangerouslySetInnerHTML={{ __html: markdownIt.render(normalizeKatexDelimiters(currentBlog.content || '')) }}
             ></div>
           )}
         </Paper>
