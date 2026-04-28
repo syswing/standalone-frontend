@@ -12,6 +12,7 @@ import {
   Skeleton,
   Button,
   InputAdornment,
+  useTheme,
 } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 import RefreshIcon from '@mui/icons-material/Refresh'
@@ -63,6 +64,9 @@ const Articles = () => {
   const navigate = useNavigate()
   const outlet = useOutlet()
   const { width } = useWindowSize()
+
+  const theme = useTheme()
+  const isDark = theme.palette.mode === 'dark'
 
   const blogList = useSelector((state: any) => state.blogListReducer.blogList)
   const tags = useSelector((state: any) => state.tagsReducer.tags)
@@ -273,8 +277,26 @@ const Articles = () => {
               sx={{
                 '& .MuiOutlinedInput-root': {
                   borderRadius: '24px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.6)',
+                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.6)',
                   backdropFilter: 'blur(10px)',
+                  color: isDark ? 'white' : 'inherit',
+                  '& fieldset': {
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.2)' : undefined,
+                  },
+                  '&:hover fieldset': {
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.4)' : undefined,
+                  },
+                  '&.Mui-focused fieldset': {
+                    borderColor: isDark ? '#90caf9' : undefined,
+                  },
+                },
+                '& .MuiInputBase-input::placeholder': {
+                  color: isDark ? 'white' : undefined,
+                  opacity: isDark ? 0.5 : undefined,
+                },
+                '& .MuiInputAdornment-root': {
+                  color: isDark ? 'white' : undefined,
+                  opacity: isDark ? 0.7 : undefined,
                 },
               }}
             />

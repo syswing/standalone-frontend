@@ -52,7 +52,7 @@ export default () => {
     <Grid
       container
       style={{
-        height: 'calc(100vh - 64px)', 
+        height: 'calc(var(--app-height, 100dvh) - 64px)',
         overflow: 'auto',
       }}
     >

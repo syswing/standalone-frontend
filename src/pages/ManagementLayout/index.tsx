@@ -70,7 +70,7 @@ const Main = styled("main", { shouldForwardProp: (prop) => prop !== "open" })<{
     }),
     marginLeft: 0,
   }),
-  height: "100vh",
+  height: "var(--app-height, 100dvh)",
   overflow: "auto",
   backgroundColor: theme.palette.mode === "light" 
     ? "#f5f5f9" 

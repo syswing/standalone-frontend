@@ -115,7 +115,7 @@ export default function Layout() {
         style={{
           overflow: 'auto',
           width: '100%',
-          height: '100vh',
+          height: 'var(--app-height, 100dvh)',
           backgroundColor: theme.palette.background.default,
           display: 'flex',
         }}

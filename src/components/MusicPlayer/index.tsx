@@ -16,6 +16,7 @@ import {
   Pagination,
   TextField,
   InputAdornment,
+  useTheme,
 } from '@mui/material'
 import {
   PlayArrow,
@@ -123,6 +124,9 @@ const PlaylistItem = styled(ListItemButton)(({ theme }) => ({
 const ITEMS_PER_PAGE = 8
 
 const MusicPlayer: React.FC = () => {
+  const theme = useTheme()
+  const iconColor = theme.palette.mode === 'dark' ? 'white' : theme.palette.text.primary
+
   const {
     audioRef,
     isMusicPlaying,
@@ -436,7 +440,7 @@ const MusicPlayer: React.FC = () => {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon sx={{ color: 'white', opacity: 0.7 }} />
+                  <SearchIcon sx={{ color: iconColor, opacity: 0.7 }} />
                 </InputAdornment>
               ),
             }}
@@ -445,7 +449,7 @@ const MusicPlayer: React.FC = () => {
               '& .MuiOutlinedInput-root': {
                 borderRadius: '24px',
                 backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                color: 'white',
+                color: iconColor,
                 '& fieldset': {
                   borderColor: 'rgba(255, 255, 255, 0.2)',
                 },
@@ -453,11 +457,11 @@ const MusicPlayer: React.FC = () => {
                   borderColor: 'rgba(255, 255, 255, 0.4)',
                 },
                 '&.Mui-focused fieldset': {
-                  borderColor: '#90caf9',
+                  borderColor: theme.palette.mode === 'dark' ? '#90caf9' : theme.palette.primary.main,
                 },
               },
               '& .MuiInputBase-input::placeholder': {
-                color: 'white',
+                color: iconColor,
                 opacity: 0.5,
               },
             }}
@@ -511,11 +515,14 @@ const MusicPlayer: React.FC = () => {
                 color="primary"
                 sx={{
                   '& .MuiPaginationItem-root': {
-                    color: 'white',
+                    color: iconColor,
                   },
                   '& .MuiPaginationItem-page.Mui-selected': {
-                    backgroundColor: 'white',
-                    color: '#667eea',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'white' : theme.palette.primary.main,
+                    color: theme.palette.mode === 'dark' ? '#667eea' : 'white',
+                    '&:hover': {
+                      backgroundColor: theme.palette.mode === 'dark' ? '#f0f0f0' : theme.palette.primary.dark,
+                    },
                   },
                 }}
               />

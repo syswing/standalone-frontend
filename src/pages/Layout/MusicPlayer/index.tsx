@@ -562,11 +562,14 @@ const MusicPlayer: React.FC = () => {
                 color="primary"
                 sx={{
                   '& .MuiPaginationItem-root': {
-                    color: 'white',
+                    color: iconColor,
                   },
                   '& .MuiPaginationItem-page.Mui-selected': {
-                    backgroundColor: 'white',
-                    color: '#667eea',
+                    backgroundColor: theme.palette.mode === 'dark' ? 'white' : theme.palette.primary.main,
+                    color: theme.palette.mode === 'dark' ? '#667eea' : 'white',
+                    '&:hover': {
+                      backgroundColor: theme.palette.mode === 'dark' ? '#f0f0f0' : theme.palette.primary.dark,
+                    },
                   },
                 }}
               />

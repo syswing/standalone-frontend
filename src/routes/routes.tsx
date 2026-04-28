@@ -39,7 +39,7 @@ const LoadingFallback = () => (
     display="flex"
     justifyContent="center"
     alignItems="center"
-    minHeight="100vh"
+    minHeight="var(--app-height, 100dvh)"
   >
     <CircularProgress />
   </Box>

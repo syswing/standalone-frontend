@@ -6,7 +6,7 @@ import action from 'request/action'
 
 // 饥荒风格的容器
 const DSTContainer = styled(Box)({
-  minHeight: '100vh',
+  minHeight: 'var(--app-height, 100dvh)',
   background: 'linear-gradient(135deg, #2c1810 0%, #1a0f0a 100%)',
   padding: '40px 20px',
   fontFamily: '"Bellerose", "Arial", sans-serif',

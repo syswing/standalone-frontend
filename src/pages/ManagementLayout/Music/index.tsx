@@ -363,7 +363,7 @@ const ManagementLayoutMusicIndex: React.FC = () => {
   return (
     <Box sx={{ 
       p: { xs: 2, sm: 3 },
-      height: '100vh',
+      height: 'var(--app-height, 100dvh)',
       display: 'flex',
       flexDirection: 'column',
       overflow: 'hidden',

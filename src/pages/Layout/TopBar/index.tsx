@@ -34,7 +34,7 @@ const TopBar = ({ drawSwitch }) => {
     canvasRef.current.style.backgroundImage = `url(${bingUrl + bingPic.images[currentPic].url})`
     canvasRef.current.style.backgroundSize = `cover`
     canvasRef.current.style.backgroundPosition = 'center'
-    canvasRef.current.style.height = '100vh'
+    canvasRef.current.style.height = window.innerHeight + 'px'
     canvasRef.current.style.width = '100%'
     canvasRef.current.style.position = 'fixed'
     canvasRef.current.style.opacity = '0.5'

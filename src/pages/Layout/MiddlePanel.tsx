@@ -27,7 +27,7 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
     <Box
       style={{
         width: widths.middle,
-        height: '100vh',
+        height: 'var(--app-height, 100dvh)',
         backgroundColor: theme.palette.background.default,
         position: 'relative',
         boxShadow:

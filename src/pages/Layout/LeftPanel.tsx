@@ -76,7 +76,7 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
     <Box
       style={{
         width: widths.left,
-        height: '100vh',
+        height: 'var(--app-height, 100dvh)',
         backgroundImage: backgroundImageUrl ? `url(${backgroundImageUrl})` : 'none',
         backgroundSize: '800%',
         backgroundPosition: 'left center',

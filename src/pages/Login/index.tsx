@@ -64,7 +64,7 @@ export default () => {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: '100vh',
+          minHeight: 'var(--app-height, 100dvh)',
         }}
       >
         <Paper 

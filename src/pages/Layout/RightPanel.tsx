@@ -79,7 +79,7 @@ const RightPanel: React.FC<RightPanelProps> = ({
     <Box
       style={{
         width: widths.right,
-        height: '100vh',
+        height: 'var(--app-height, 100dvh)',
         backgroundImage: backgroundImageUrl ? `url(${backgroundImageUrl})` : 'none',
         backgroundSize: isMiddleCollapsed ? 'cover' : '800%',
         backgroundPosition: isMiddleCollapsed ? 'center' : 'right center',
