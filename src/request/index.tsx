@@ -1,4 +1,5 @@
 import Axios from 'axios'
+import CryptoJS from 'crypto-js'
 
 interface AxiosConfig {
   timeout: number
@@ -13,6 +14,20 @@ interface AxiosConfig {
 }
 
 console.log(process.env)
+
+const ENCRYPTION_SECRET = process.env.REACT_APP_ENCRYPTION_SECRET || 'your-secret-key-here'
+
+function tryDecrypt(data: any): any {
+  if (typeof data !== 'string') return data
+  try {
+    const bytes = CryptoJS.AES.decrypt(data, ENCRYPTION_SECRET)
+    const decrypted = bytes.toString(CryptoJS.enc.Utf8)
+    if (!decrypted) return data
+    return JSON.parse(decrypted)
+  } catch {
+    return data
+  }
+}
 
 const config: AxiosConfig = {
   timeout: 600000,
@@ -72,7 +87,10 @@ client.interceptors.request.use(
 // 返回后拦截
 client.interceptors.response.use(
   (response): Promise<any> => {
-    const { data } = response
+    let { data } = response
+
+    // 生产环境响应可能被 AES 加密，尝试解密
+    data = tryDecrypt(data)
 
     // 成功的状态码处理
     if (data.result === 0 || data.result === 200 || data.result === 405 || data.result === 100) {
