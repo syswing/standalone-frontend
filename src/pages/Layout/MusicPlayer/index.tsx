@@ -15,7 +15,9 @@ import {
   styled,
   CircularProgress,
   Pagination,
-  useTheme
+  useTheme,
+  TextField,
+  InputAdornment,
 } from '@mui/material'
 import {
   PlayArrow,
@@ -29,6 +31,7 @@ import {
   Repeat,
   RepeatOne,
   LibraryMusic,
+  Search as SearchIcon,
 } from '@mui/icons-material'
 import { useAudio } from 'contexts/AudioContext'
 
@@ -150,12 +153,27 @@ const MusicPlayer: React.FC = () => {
   const [isMuted, setIsMuted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
+  const [searchText, setSearchText] = useState('')
 
-  // 计算分页
-  const totalPages = Math.ceil(playlist.length / ITEMS_PER_PAGE)
+  // 根据搜索词过滤播放列表
+  const filteredPlaylist = React.useMemo(() => {
+    if (!searchText.trim()) return playlist
+    const lowerSearch = searchText.toLowerCase()
+    return playlist.filter((track) =>
+      track.title.toLowerCase().includes(lowerSearch)
+    )
+  }, [playlist, searchText])
+
+  // 计算分页（基于过滤后的列表）
+  const totalPages = Math.ceil(filteredPlaylist.length / ITEMS_PER_PAGE)
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
   const endIndex = startIndex + ITEMS_PER_PAGE
-  const currentPagePlaylist = playlist.slice(startIndex, endIndex)
+  const currentPagePlaylist = filteredPlaylist.slice(startIndex, endIndex)
+
+  // 搜索时重置到第一页
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchText])
 
   // 格式化时间
   const formatTime = (time: number): string => {
@@ -187,10 +205,9 @@ const MusicPlayer: React.FC = () => {
 
   // 处理进度条变化完成（用户释放滑块时更新音频）
   const handleProgressChangeCommitted = (_: Event | React.SyntheticEvent, value: number | number[]) => {
-    console.log('handleProgressChangeCommitted', value)
     const newTime = value as number
     if (audioRef.current) {
-      // audioRef.current.currentTime = newTime
+      audioRef.current.currentTime = newTime
     }
   }
 
@@ -208,7 +225,7 @@ const MusicPlayer: React.FC = () => {
     }
   }
 
-  //
+  // 切换静音
   const toggleMute = () => {
     setIsMuted((prev) => !prev)
     if (audioRef.current) {
@@ -248,13 +265,17 @@ const MusicPlayer: React.FC = () => {
     const handleCanPlay = () => setIsLoading(false)
     const handleWaiting = () => setIsLoading(true)
     const handleError = () => setIsLoading(false)
-
+    const handleEnded = () => {
+      // 歌曲自然结束，由 AudioContext 处理下一曲
+      setCurrentTime(0)
+    }
 
     audio.addEventListener('timeupdate', updateTime)
     audio.addEventListener('loadedmetadata', updateDuration)
     audio.addEventListener('canplay', handleCanPlay)
     audio.addEventListener('waiting', handleWaiting)
     audio.addEventListener('error', handleError)
+    audio.addEventListener('ended', handleEnded)
 
     return () => {
       audio.removeEventListener('timeupdate', updateTime)
@@ -262,8 +283,9 @@ const MusicPlayer: React.FC = () => {
       audio.removeEventListener('canplay', handleCanPlay)
       audio.removeEventListener('waiting', handleWaiting)
       audio.removeEventListener('error', handleError)
+      audio.removeEventListener('ended', handleEnded)
     }
-  }, [audioRef,currentTrack])
+  }, [audioRef, currentTrack])
 
   // 如果播放列表正在加载或为空，显示加载状态
   if (isPlaylistLoading) {
@@ -333,13 +355,33 @@ const MusicPlayer: React.FC = () => {
             </Typography>
           </Box>
 
-         
+          {/* 进度条 */}
+          <Box sx={{ mb: 2, px: 1 }}>
+            <Slider
+              value={currentTime}
+              min={0}
+              max={duration || 100}
+              onChange={handleProgressChange}
+              onChangeCommitted={handleProgressChangeCommitted}
+              sx={{
+                color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+                '& .MuiSlider-thumb': {
+                  width: 12,
+                  height: 12,
+                },
+              }}
+            />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+              <Typography variant="caption">{formatTime(currentTime)}</Typography>
+              <Typography variant="caption">{formatTime(duration)}</Typography>
+            </Box>
+          </Box>
 
           {/* 控制按钮 */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, mb: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, mb: 2 }}>
             <IconButton
               onClick={toggleShuffle}
-              sx={{ color: iconColor }}
+              sx={{ color: isShuffleOn ? theme.palette.primary.main : iconColor }}
             >
               <Shuffle sx={{ fontSize: 20 }} />
             </IconButton>
@@ -363,13 +405,7 @@ const MusicPlayer: React.FC = () => {
               }}
             >
               {isLoading ? (
-                <CircularProgress
-                  sx={{
-                    backgroundColor: '#fff',
-                    borderRadius: '50%',
-                  }}
-                  size={24}
-                />
+                <CircularProgress size={24} sx={{ color: 'inherit' }} />
               ) : isMusicPlaying ? (
                 <Pause sx={{ fontSize: 30 }} />
               ) : (
@@ -384,16 +420,45 @@ const MusicPlayer: React.FC = () => {
             </IconButton>
             <IconButton
               onClick={toggleRepeatMode}
-              sx={{ color: iconColor }}
+              sx={{ color: repeatMode !== 'off' ? theme.palette.primary.main : iconColor }}
             >
-              {repeatMode === 'off' ? (
-                <Repeat sx={{ fontSize: 20 }} />
-              ) : repeatMode === 'all' ? (
-                <Repeat sx={{ fontSize: 20 }} />
-              ) : (
+              {repeatMode === 'one' ? (
                 <RepeatOne sx={{ fontSize: 20 }} />
+              ) : (
+                <Repeat sx={{ fontSize: 20 }} />
               )}
             </IconButton>
+          </Box>
+
+          {/* 音量控制 */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1 }}>
+            <IconButton
+              onClick={toggleMute}
+              size="small"
+              sx={{ color: iconColor }}
+            >
+              {isMuted || volume === 0 ? (
+                <VolumeMute sx={{ fontSize: 20 }} />
+              ) : volume < 50 ? (
+                <VolumeDown sx={{ fontSize: 20 }} />
+              ) : (
+                <VolumeUp sx={{ fontSize: 20 }} />
+              )}
+            </IconButton>
+            <Slider
+              value={isMuted ? 0 : volume}
+              min={0}
+              max={100}
+              onChange={handleVolumeChange}
+              sx={{
+                color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+                maxWidth: 200,
+                '& .MuiSlider-thumb': {
+                  width: 12,
+                  height: 12,
+                },
+              }}
+            />
           </Box>
         </Grid>
 
@@ -403,22 +468,73 @@ const MusicPlayer: React.FC = () => {
           xs={12}
         >
           <Divider sx={{ my: 2, borderColor: 'rgba(255,255,255,0.2)' }} />
+
+          {/* 搜索框 */}
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="搜索歌曲..."
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            variant="outlined"
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ color: iconColor, opacity: 0.7 }} />
+                </InputAdornment>
+              ),
+            }}
+            sx={{
+              mb: 2,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '24px',
+                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                color: iconColor,
+                '& fieldset': {
+                  borderColor: 'rgba(255, 255, 255, 0.2)',
+                },
+                '&:hover fieldset': {
+                  borderColor: 'rgba(255, 255, 255, 0.4)',
+                },
+                '&.Mui-focused fieldset': {
+                  borderColor: theme.palette.primary.main,
+                },
+              },
+              '& .MuiInputBase-input::placeholder': {
+                color: iconColor,
+                opacity: 0.5,
+              },
+            }}
+          />
+
           <Typography
             variant="h6"
             sx={{ mb: 2 }}
           >
-            播放列表
+            {searchText ? `搜索结果 (${filteredPlaylist.length})` : '播放列表'}
           </Typography>
+
+          {/* 搜索结果为空 */}
+          {searchText && filteredPlaylist.length === 0 && (
+            <Box sx={{ py: 4, textAlign: 'center' }}>
+              <Typography variant="body2" sx={{ opacity: 0.6 }}>
+                没有找到匹配 "{searchText}" 的歌曲
+              </Typography>
+            </Box>
+          )}
+
           <List>
             {currentPagePlaylist.map((track, index) => {
               const actualIndex = startIndex + index
+              // 在原始 playlist 中找到该曲目的真实索引
+              const originalIndex = playlist.findIndex((t) => t.id === track.id)
               return (
                 <React.Fragment key={track.id}>
                   <PlaylistItem
-                    selected={actualIndex === currentTrackIndex}
-                    onClick={() => playTrack(actualIndex)}
+                    selected={originalIndex === currentTrackIndex}
+                    onClick={() => playTrack(originalIndex)}
                     sx={{
-                      backgroundColor: actualIndex === currentTrackIndex ? 'rgba(255,255,255,0.1)' : 'transparent',
+                      backgroundColor: originalIndex === currentTrackIndex ? 'rgba(255,255,255,0.1)' : 'transparent',
                     }}
                   >
                     <Box sx={{ flex: 1 }}>

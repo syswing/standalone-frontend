@@ -13,14 +13,18 @@ export default ({up,id}) => {
 	return <>
 		<IconButton onClick={async () => {
 			if(!isClicked){
-				const result = await action({
-					path: "/adventure/up",
-					params:{
-						id:id
-					}
-				});
-				setCurUp(up => up+1)
-				setIsClicked(true)
+				try {
+					const result = await action({
+						path: "/adventure/up",
+						params:{
+							id:id
+						}
+					});
+					setCurUp(up => up+1)
+					setIsClicked(true)
+				} catch (e) {
+					console.error('点赞失败', e)
+				}
 			}
 		}}>
 			{isClicked ? <FavoriteIcon sx={{color:red[500]}}/> : <FavoriteBorderIcon sx={{color:red[500]}}/>}

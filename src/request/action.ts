@@ -25,11 +25,13 @@ interface action {
  * @params 请求参数
  */
 export default ({ path, params }: action) => {
-  const apiConfig = getApiConfig(path)
+  const apiConfig = JSON.parse(JSON.stringify(getApiConfig(path)))
   if (!apiConfig) {
     throw new Error('Invalid API 未找到api配置')
   }
-  Object.assign(apiConfig.data, params)
+  if (params) {
+    Object.assign(apiConfig.data, params)
+  }
   console.log('apiConfig => ', apiConfig)
   if (apiConfig.method === 'GET') {
     apiConfig.params = apiConfig.data

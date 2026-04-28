@@ -3,12 +3,10 @@ import { Navigate } from 'react-router-dom'
 import { CircularProgress, Box } from '@mui/material'
 
 // 懒加载组件
-const Dashboard = lazy(() => import('../pages/Dashboard'))
 const QQMusic = lazy(() => import('../pages/QQMusic'))
 const Songlist = lazy(() => import('../pages/QQMusic/Songlist'))
 const UserInfo = lazy(() => import('../pages/QQMusic/userInfo'))
 const Info = lazy(() => import('../pages/QQMusic/Info'))
-const Blog = lazy(() => import('../pages/Dashboard/Blog'))
 const About = lazy(() => import('../pages/Dashboard/About'))
 const BlogMd = lazy(() => import('../pages/Dashboard/Blog/BlogMd'))
 const Sakura = lazy(() => import('../pages/Dashboard/Sakura'))
@@ -140,16 +138,6 @@ const routes = [
           {
             path: 'server',
             element: <LazyComponent component={DstServer} />,
-          },
-        ],
-      },
-      {
-        path: 'blog',
-        element: <LazyComponent component={Blog} />,
-        children: [
-          {
-            path: ':mdName',
-            element: <LazyComponent component={BlogMd} />,
           },
         ],
       },

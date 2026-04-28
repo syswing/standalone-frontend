@@ -6,7 +6,8 @@ import Paper from '@mui/material/Paper'
 export default ({ children, blog }: any) => {
   const [comments, setComments] = useState<any[]>([])
   const [newComment, setNewComment] = useState('')
-  const [nickname, setNickname] = useState('User') // Default nickname
+  const [nickname, setNickname] = useState(localStorage.getItem('nickname') || 'User')
+  const [email, setEmail] = useState(localStorage.getItem('email') || '')
   const [isNicknameDialogOpen, setIsNicknameDialogOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false) // Loading state for confirm button
 
@@ -24,6 +25,7 @@ export default ({ children, blog }: any) => {
   }
 
   const confirmAddComment = async () => {
+    if (!email.trim()) return // Email is required
     setIsLoading(true) // Start loading
     try {
       await action({
@@ -31,10 +33,12 @@ export default ({ children, blog }: any) => {
         params: {
           reply: blog.id,
           content: newComment,
-          email: 'user@example.com', // Replace with actual user email
-          nickname: nickname, // Use the confirmed nickname
+          email: email,
+          nickname: nickname,
         },
       })
+      localStorage.setItem('nickname', nickname)
+      localStorage.setItem('email', email)
       setNewComment('')
       fetchComments()
     } finally {
@@ -96,7 +100,7 @@ export default ({ children, blog }: any) => {
         open={isNicknameDialogOpen}
         onClose={() => setIsNicknameDialogOpen(false)}
       >
-        <DialogTitle>确认昵称</DialogTitle>
+        <DialogTitle>确认信息</DialogTitle>
         <DialogContent>
           <TextField
             fullWidth
@@ -105,6 +109,16 @@ export default ({ children, blog }: any) => {
             placeholder="请输入昵称"
             variant="outlined"
             size="small"
+            sx={{ mb: 2 }}
+          />
+          <TextField
+            fullWidth
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="请输入邮箱"
+            variant="outlined"
+            size="small"
+            required
           />
         </DialogContent>
         <DialogActions>

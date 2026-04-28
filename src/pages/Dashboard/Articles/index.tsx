@@ -1,29 +1,35 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useMemo, useCallback } from 'react'
 import {
-  Button,
+  Box,
   Card,
   CardActionArea,
   CardActions,
   CardContent,
   CardMedia,
   Chip,
-  Grid,
+  TextField,
   Typography,
+  Skeleton,
+  Button,
+  InputAdornment,
 } from '@mui/material'
+import SearchIcon from '@mui/icons-material/Search'
+import RefreshIcon from '@mui/icons-material/Refresh'
+import VisibilityIcon from '@mui/icons-material/Visibility'
+import FavoriteIcon from '@mui/icons-material/Favorite'
 import action from '../../../request/action'
 import { useDispatch, useSelector } from 'react-redux'
 import { setBlogList } from '../../../store/blogList'
-import { setBlogMd } from '../../../store/currentBlog'
 import Masonry from '@mui/lab/Masonry'
 import UpArticle from './UpArticle'
 import { useNavigate, useOutlet, Outlet } from 'react-router-dom'
 import dayjs from 'dayjs'
-import ArticleTags from '../../../components/ArticleTags'
 import { styled } from '@mui/material/styles'
 import useWindowSize from 'hooks/useWindowSize'
 import VisitArticle from './VisitArticle'
 import CommentArticle from './CommentArticle'
 import CommentList from './CommentList'
+import { debounce } from 'lodash'
 
 const bgs = [
   require('images/bgs/test1.jpg'),
@@ -31,14 +37,40 @@ const bgs = [
   require('images/bgs/th2.jpeg'),
 ]
 
+const StyledCard = styled(Card)(({ theme }) => ({
+  backgroundColor: 'transparent',
+  transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+  '&:hover': {
+    transform: 'scale(1.02)',
+    boxShadow: theme.shadows[12],
+  },
+}))
+
+const TagChip = styled(Chip)<{ selected?: boolean }>(({ theme, selected }) => ({
+  margin: theme.spacing(0.5),
+  transition: 'all 0.2s ease',
+  ...(selected && {
+    background: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+    '&:hover': {
+      background: theme.palette.primary.dark,
+    },
+  }),
+}))
+
 const Articles = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const outlet = useOutlet()
+  const { width } = useWindowSize()
 
   const blogList = useSelector((state: any) => state.blogListReducer.blogList)
   const tags = useSelector((state: any) => state.tagsReducer.tags)
 
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [searchText, setSearchText] = useState('')
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [showCommentsMap, setShowCommentsMap] = useState<{ [key: string]: boolean }>({})
 
   const toggleComments = (id: string) => {
@@ -48,8 +80,10 @@ const Articles = () => {
     }))
   }
 
-  useEffect(() => {
-    const fetchArticleList = async () => {
+  const fetchArticleList = useCallback(async () => {
+    setIsLoading(true)
+    setError(null)
+    try {
       const result = await action({
         path: '/adventure/list',
       })
@@ -58,29 +92,161 @@ const Articles = () => {
       })
 
       dispatch(setBlogList([...result.data, ...result2.data]))
+    } catch (e: any) {
+      setError(e?.message || '获取文章列表失败')
+    } finally {
+      setIsLoading(false)
     }
+  }, [dispatch])
+
+  useEffect(() => {
     fetchArticleList()
-  }, [])
+  }, [fetchArticleList])
+
+  // Debounced search
+  const debouncedSearch = useMemo(
+    () => debounce((value: string) => setSearchText(value), 300),
+    []
+  )
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    debouncedSearch(e.target.value)
+  }
+
+  const handleTagToggle = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    )
+  }
+
+  // Filter articles by search text and tags
+  const filteredArticles = useMemo(() => {
+    let list = blogList
+
+    if (searchText.trim()) {
+      const lowerSearch = searchText.toLowerCase()
+      list = list.filter((blog: any) =>
+        blog.name?.toLowerCase().includes(lowerSearch)
+      )
+    }
+
+    if (selectedTags.length > 0) {
+      list = list.filter((blog: any) => {
+        if (!blog.tag) return false
+        const blogTags = Array.isArray(blog.tag) ? blog.tag : [blog.tag]
+        return selectedTags.some((t) => blogTags.includes(t))
+      })
+    }
+
+    return list
+  }, [blogList, searchText, selectedTags])
+
+  const blogBgMap = useMemo(() => {
+    const map = new Map<string, string>()
+    const getRandomBg = () => {
+      const randomIndex = Math.floor(Math.random() * bgs.length)
+      return bgs[randomIndex]
+    }
+    blogList.forEach((blog: any) => {
+      const key = blog.id ?? blog.name
+      if (key) map.set(key, getRandomBg())
+    })
+    return map
+  }, [blogList])
 
   const getBlogImage = (blog: any) => {
-    console.log(blog)
     if (blog.main_pic_id) {
       return `/api/picture/getPicById?id=${blog.main_pic_id}`
     } else if (blog.tables) {
       const picId = blog.tables?.[2]?.rows?.[2]
       if (picId) {
         return `/api/picture/getPicById?id=${picId}`
-      } else {
-        return getRandomBg()
       }
-    } else {
-      return getRandomBg()
     }
+    const key = blog.id ?? blog.name
+    return blogBgMap.get(key) ?? bgs[0]
   }
 
-  const getRandomBg = () => {
-    const randomIndex = Math.floor(Math.random() * bgs.length)
-    return bgs[randomIndex]
+  const getBlogDescription = (blog: any) => {
+    if (blog.desc) return blog.desc
+    if (blog.description) return blog.description
+    if (blog.content) return blog.content.substring(0, 100) + '...'
+    return ''
+  }
+
+  // Responsive masonry columns
+  const masonryColumns = useMemo(() => {
+    if (!width) return 3
+    if (width < 600) return 1
+    if (width < 960) return 2
+    if (width < 1280) return 3
+    return 4
+  }, [width])
+
+  // Skeleton cards for loading state
+  const renderSkeletons = () => (
+    <Masonry
+      columns={masonryColumns}
+      spacing={2}
+    >
+      {Array.from({ length: masonryColumns * 2 }).map((_, index) => (
+        <Card
+          key={`skeleton-${index}`}
+          sx={{ backgroundColor: 'transparent' }}
+        >
+          <Skeleton
+            variant="rectangular"
+            height={140}
+            sx={{ borderRadius: 1 }}
+          />
+          <CardContent>
+            <Skeleton
+              variant="text"
+              width="80%"
+              height={28}
+            />
+            <Skeleton
+              variant="text"
+              width="100%"
+              height={20}
+            />
+            <Skeleton
+              variant="text"
+              width="60%"
+              height={20}
+            />
+          </CardContent>
+        </Card>
+      ))}
+    </Masonry>
+  )
+
+  // Error state
+  if (error && !isLoading) {
+    return (
+      <Box
+        display="flex"
+        flexDirection="column"
+        alignItems="center"
+        justifyContent="center"
+        minHeight="40vh"
+        gap={2}
+      >
+        <Typography
+          variant="h6"
+          color="error"
+        >
+          {error}
+        </Typography>
+        <Button
+          variant="contained"
+          startIcon={<RefreshIcon />}
+          onClick={fetchArticleList}
+        >
+          重试
+        </Button>
+      </Box>
+    )
   }
 
   return (
@@ -88,60 +254,211 @@ const Articles = () => {
       {outlet ? (
         <Outlet />
       ) : (
-        <div>
-          {Array.from(blogList).map((blog: any, index) => (
-            <Card
-              key={index}
-              sx={{
-                backgroundColor: 'transparent',
+        <Box sx={{ px: { xs: 1, sm: 2 } }}>
+          {/* Search Bar */}
+          <Box sx={{ mb: 2, mt: 1 }}>
+            <TextField
+              fullWidth
+              size="small"
+              placeholder="搜索文章..."
+              onChange={handleSearchChange}
+              variant="outlined"
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon />
+                  </InputAdornment>
+                ),
               }}
-              className="mb-2 mr-4"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: '24px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.6)',
+                  backdropFilter: 'blur(10px)',
+                },
+              }}
+            />
+          </Box>
+
+          {/* Tag Filter */}
+          {tags.length > 0 && (
+            <Box
+              sx={{
+                mb: 2,
+                display: 'flex',
+                flexWrap: 'nowrap',
+                overflowX: 'auto',
+                gap: 0.5,
+                pb: 0.5,
+                '&::-webkit-scrollbar': { height: 4 },
+                '&::-webkit-scrollbar-thumb': {
+                  backgroundColor: 'rgba(0,0,0,0.2)',
+                  borderRadius: 2,
+                },
+              }}
             >
-              <Grid container>
-                <Grid
-                  item
-                  xs={4}
-                >
-                  <CardMedia
-                    sx={{ height: 130, objectFit: 'cover' }}
-                    component="img"
-                    image={getBlogImage(blog)}
-                    alt="green iguana"
+              {tags.map((tag: any) => {
+                const tagName = tag.name || tag.tag || tag
+                const isSelected = selectedTags.includes(tagName)
+                return (
+                  <TagChip
+                    key={tagName}
+                    label={tagName}
+                    selected={isSelected}
+                    variant={isSelected ? 'filled' : 'outlined'}
+                    onClick={() => handleTagToggle(tagName)}
+                    size="small"
                   />
-                </Grid>
-                <Grid
-                  item
-                  xs={8}
+                )
+              })}
+            </Box>
+          )}
+
+          {/* Loading State */}
+          {isLoading && renderSkeletons()}
+
+          {/* Empty State */}
+          {!isLoading && filteredArticles.length === 0 && (
+            <Box
+              display="flex"
+              flexDirection="column"
+              alignItems="center"
+              justifyContent="center"
+              minHeight="30vh"
+              gap={1}
+            >
+              <Typography
+                variant="h6"
+                color="text.secondary"
+              >
+                {searchText || selectedTags.length > 0
+                  ? '没有找到相关文章'
+                  : '暂无文章'}
+              </Typography>
+              {(searchText || selectedTags.length > 0) && (
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setSearchText('')
+                    setSelectedTags([])
+                  }}
                 >
+                  清除筛选
+                </Button>
+              )}
+            </Box>
+          )}
+
+          {/* Article Grid */}
+          {!isLoading && filteredArticles.length > 0 && (
+            <Masonry
+              columns={masonryColumns}
+              spacing={2}
+            >
+              {Array.from(filteredArticles).map((blog: any, index) => (
+                <StyledCard key={blog.id ?? blog.name ?? index}>
                   <CardActionArea
                     onClick={() => {
                       navigate(`/articles/${blog.name}`)
                     }}
                   >
-                    <CardContent>
+                    <CardMedia
+                      component="img"
+                      sx={{ height: 160, objectFit: 'cover' }}
+                      image={getBlogImage(blog)}
+                      alt={blog.name}
+                    />
+                    <CardContent sx={{ pb: 0 }}>
                       <Typography
                         gutterBottom
-                        variant="h5"
+                        variant="h6"
                         component="div"
+                        sx={{
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
                       >
                         {blog.name}
                       </Typography>
+                      {getBlogDescription(blog) && (
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                          }}
+                        >
+                          {getBlogDescription(blog)}
+                        </Typography>
+                      )}
                     </CardContent>
                   </CardActionArea>
 
-                  <CardActions>
+                  <CardActions sx={{ flexWrap: 'wrap', gap: 0.5 }}>
                     {blog.tag && (
-                      <ArticleTags
-                        tags={tags}
-                        artTags={blog.tag}
-                      />
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                        {(Array.isArray(blog.tag) ? blog.tag : [blog.tag]).map(
+                          (t: string) => (
+                            <Chip
+                              key={t}
+                              label={t}
+                              size="small"
+                              variant="outlined"
+                              sx={{ height: 20, fontSize: 11 }}
+                            />
+                          )
+                        )}
+                      </Box>
                     )}
                   </CardActions>
-                </Grid>
-              </Grid>
-            </Card>
-          ))}
-        </div>
+
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      px: 1,
+                      pb: 1,
+                      gap: 0.5,
+                    }}
+                  >
+                    {blog.create_time && (
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ flex: 1 }}
+                      >
+                        {dayjs(blog.create_time).format('YYYY-MM-DD')}
+                      </Typography>
+                    )}
+                    {blog.visit && (
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 0.25,
+                        }}
+                      >
+                        <VisibilityIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                        <Typography variant="caption" color="text.secondary">
+                          {blog.visit}
+                        </Typography>
+                      </Box>
+                    )}
+                    <UpArticle
+                      up={blog.up ?? blog.zan}
+                      id={blog.id}
+                    />
+                  </Box>
+                </StyledCard>
+              ))}
+            </Masonry>
+          )}
+        </Box>
       )}
     </>
   )

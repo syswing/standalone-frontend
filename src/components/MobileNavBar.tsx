@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { AppBar, Toolbar, IconButton, Drawer, List, ListItem, ListItemText } from '@mui/material';
+import { AppBar, Toolbar, IconButton, Drawer, List, ListItemButton, ListItemText } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import { useNavigate } from 'react-router-dom';
 
@@ -50,13 +50,12 @@ const MobileNavBar = () => {
           {routes
             .filter((route: any) => !route.isDeleted)
             .map((route: any, index: number) => (
-              <ListItem
-                button
+              <ListItemButton
                 key={index}
                 onClick={() => handleNavigation(route.path)}
               >
                 <ListItemText primary={route.name} />
-              </ListItem>
+              </ListItemButton>
             ))}
         </List>
       </Drawer>

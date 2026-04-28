@@ -300,8 +300,12 @@ const Player: React.FC = () => {
             title: item.name?.replace(/\.(flac|mp3|wav|m4a)$/i, '') || '未知歌曲',
             album: item.album || '未知专辑',
             duration: item.duration || 0,
-            cover: (isDev ? 'http://localhost:7777/api' : 'https://syswing.icu/api') + item.coverUrl || 'https://picsum.photos/300/300?random=' + index,
-            url: (isDev ? 'http://localhost:7777/api' : 'https://syswing.icu/api') + item.playUrl || '',
+            cover: item.coverUrl
+              ? (isDev ? 'http://localhost:7777/api' : 'https://syswing.icu/api') + item.coverUrl
+              : 'https://picsum.photos/300/300?random=' + index,
+            url: item.playUrl
+              ? (isDev ? 'http://localhost:7777/api' : 'https://syswing.icu/api') + item.playUrl
+              : '',
           }))
 
           setPlaylist(transformedPlaylist)
