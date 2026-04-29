@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import { Pause, MusicNote, Brightness4, Brightness7 } from '@mui/icons-material'
 import KeyboardTab from '@mui/icons-material/KeyboardTab'
-import MarkdownToc from 'pages/Dashboard/Articles/MarkdownToc'
 import { Box, Grid, Typography, Fab, Drawer } from '@mui/material'
 import Calendar from 'components/Calendar'
 import About from 'pages/Dashboard/About'
+
+const MarkdownToc = lazy(() => import('pages/Dashboard/Articles/MarkdownToc'))
 
 interface RightPanelProps {
   isMobile: boolean
@@ -120,11 +121,13 @@ const RightPanel: React.FC<RightPanelProps> = ({
       >
         {isMiddleCollapsed && bingPic?.images?.[currentPic] && <About bingPic={bingPic}/>}
 
-     
+
 
         {!isMiddleCollapsed && currentBlog?.tocContent && (
           <Box style={{ flex: 1 }}>
-            <MarkdownToc />
+            <Suspense fallback={<div style={{ textAlign: 'center', padding: 16 }}>加载中...</div>}>
+              <MarkdownToc />
+            </Suspense>
           </Box>
         )}
       </Box>

@@ -247,6 +247,31 @@ module.exports = function (webpackEnv) {
     },
     optimization: {
       minimize: isEnvProduction,
+      splitChunks: {
+        chunks: 'all',
+        cacheGroups: {
+          muiIcons: {
+            test: /[\\/]node_modules[\\/]@mui[\\/]icons-material[\\/]/,
+            name: 'mui-icons',
+            priority: 30,
+          },
+          muiDataGrid: {
+            test: /[\\/]node_modules[\\/]@mui[\\/]x-data-grid[\\/]/,
+            name: 'mui-datagrid',
+            priority: 25,
+          },
+          mui: {
+            test: /[\\/]node_modules[\\/]@mui[\\/]/,
+            name: 'mui',
+            priority: 20,
+          },
+          vendor: {
+            test: /[\\/]node_modules[\\/](react|react-dom|react-router|redux|@reduxjs|axios)[\\/]/,
+            name: 'vendor',
+            priority: 10,
+          },
+        },
+      },
       minimizer: [
         // This is only used in production mode
         new TerserPlugin({

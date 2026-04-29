@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
 import './index.css'
 import { BrowserRouter } from 'react-router-dom'
@@ -6,22 +6,19 @@ import App from './App'
 import reportWebVitals from './reportWebVitals'
 import store from './store'
 import { Provider } from 'react-redux'
-import { ConfirmProvider } from 'material-ui-confirm'
-import SnackbarProvider from './components/SnackbarProvider'
-import { AudioProvider } from './contexts/AudioContext'
+
+const MuiProviders = lazy(() => import('./MuiProviders'))
 
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
 root.render(
   <Provider store={store}>
-    <ConfirmProvider>
-      <AudioProvider>
-        <BrowserRouter>
-          <SnackbarProvider>
-            <App />
-          </SnackbarProvider>
-        </BrowserRouter>
-      </AudioProvider>
-    </ConfirmProvider>
+    <BrowserRouter>
+      <Suspense fallback={<div style={{ display:'flex', justifyContent:'center', alignItems:'center', minHeight:'100dvh' }}>加载中...</div>}>
+        <MuiProviders>
+          <App />
+        </MuiProviders>
+      </Suspense>
+    </BrowserRouter>
   </Provider>,
 )
 
