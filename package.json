@@ -91,7 +91,7 @@
     "workbox-webpack-plugin": "^6.6.0"
   },
   "scripts": {
-    "start": "node --max-old-space-size=4096 scripts/start.js",
+    "start": "node --max-old-space-size=8192 scripts/start.js",
     "build": "node scripts/build.js",
     "test": "node scripts/test.js",
     "docker:build": "docker build -t standalone_frontend:1.0 .",
