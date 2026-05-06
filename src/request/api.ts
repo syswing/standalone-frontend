@@ -241,5 +241,17 @@ export default {
         // fileName:''
       }
     }
+  },
+  danmu:{
+    connect:{
+      url:'/danmu/connect/',
+      method:'GET',
+      data:{}
+    },
+    disconnect:{
+      url:'/danmu/disconnect',
+      method:'GET',
+      data:{}
+    }
   }
 }

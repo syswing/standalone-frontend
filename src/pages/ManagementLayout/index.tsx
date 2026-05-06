@@ -42,12 +42,14 @@ import RouteIcon from "@mui/icons-material/Route";
 import CommentIcon from "@mui/icons-material/Comment";
 import TextFormatIcon from "@mui/icons-material/TextFormat";
 import SmartToyIcon from "@mui/icons-material/SmartToy";
+import DescriptionIcon from "@mui/icons-material/Description";
 import LogoutIcon from "@mui/icons-material/Logout";
 import AccountCircleIcon from "@mui/icons-material/AccountCircle";
 import SettingsIcon from "@mui/icons-material/Settings";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import Brightness4Icon from "@mui/icons-material/Brightness4";
 import Brightness7Icon from "@mui/icons-material/Brightness7";
+import LiveTvIcon from "@mui/icons-material/LiveTv";
 
 import defaultAvatar from '../../images/WechatIMG115.jpeg'; // Adjust path as needed
 
@@ -141,6 +143,12 @@ const getMenuIcon = (title: string) => {
       return <TextFormatIcon />;
     case "deepseek":
       return <SmartToyIcon />;
+    case "直播间管理":
+      return <LiveTvIcon />;
+    case "弹幕日报":
+      return <DescriptionIcon />;
+    case "弹幕管理":
+      return <DescriptionIcon />;
     default:
       return <DashboardIcon />;
   }

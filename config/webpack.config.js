@@ -248,7 +248,7 @@ module.exports = function (webpackEnv) {
     optimization: {
       minimize: isEnvProduction,
       splitChunks: {
-        chunks: 'all',
+        chunks: isEnvDevelopment ? 'async' : 'all',
         cacheGroups: {
           muiIcons: {
             test: /[\\/]node_modules[\\/]@mui[\\/]icons-material[\\/]/,

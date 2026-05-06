@@ -31,6 +31,9 @@ const Player = lazy(() => import('pages/ManagementLayout/Player'))
 const MusicManagement = lazy(() => import('pages/ManagementLayout/Music'))
 const MusicPlayer = lazy(() => import('pages/Layout/MusicPlayer'))
 const Calendar = lazy(() => import('components/Calendar'))
+const Danmu = lazy(() => import('../pages/ManagementLayout/Danmu'))
+const DanmuReport = lazy(() => import('../pages/ManagementLayout/DanmuReport'))
+const DanmuManage = lazy(() => import('../pages/ManagementLayout/DanmuManage'))
 
 // 加载中组件 - 纯 CSS 实现，无 MUI 依赖
 const LoadingFallback = () => (
@@ -114,7 +117,22 @@ export const managementMenu = [
     path: '/management/calendar',
     title: '万年历',
     element: <LazyComponent component={Calendar} />,
-  }
+  },
+  {
+    path: '/management/danmu',
+    title: '直播间管理',
+    element: <LazyComponent component={Danmu} />,
+  },
+  {
+    path: '/management/danmu-report',
+    title: '弹幕日报',
+    element: <LazyComponent component={DanmuReport} />,
+  },
+  {
+    path: '/management/danmu-manage',
+    title: '弹幕管理',
+    element: <LazyComponent component={DanmuManage} />,
+  },
 ]
 
 const routes = [
