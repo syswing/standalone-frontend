@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useMemo } from 'react'
 import {
   Box,
   Typography,
@@ -12,6 +12,7 @@ import {
   ListItemButton,
   Divider,
   Grid,
+  Pagination,
 } from '@mui/material'
 import {
   PlayArrow,
@@ -94,9 +95,26 @@ const Player: React.FC = () => {
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off')
   const [isShuffleOn, setIsShuffleOn] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [isPlaylistLoading, setIsPlaylistLoading] = useState(true) // 添加播放列表加载状态
+  const [isPlaylistLoading, setIsPlaylistLoading] = useState(true)
+
+  // 分页
+  const ITEMS_PER_PAGE = 10
+  const [currentPage, setCurrentPage] = useState(1)
 
   const currentTrack = playlist[currentTrackIndex]
+
+  // 当前页的歌曲（仅渲染可见的）
+  const totalPages = Math.ceil(playlist.length / ITEMS_PER_PAGE)
+  const currentPagePlaylist = useMemo(
+    () => playlist.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE),
+    [playlist, currentPage],
+  )
+
+  // 切换歌曲时自动跳转到对应页码
+  useEffect(() => {
+    const page = Math.floor(currentTrackIndex / ITEMS_PER_PAGE) + 1
+    if (page !== currentPage) setCurrentPage(page)
+  }, [currentTrackIndex])
 
   // 格式化时间
   const formatTime = (time: number): string => {
@@ -385,6 +403,7 @@ const Player: React.FC = () => {
                   <CoverImage
                     src={currentTrack?.cover || 'https://picsum.photos/300/300'}
                     alt={currentTrack?.title || '未知歌曲'}
+                    loading="lazy"
                   />
                 </Card>
               </Grid>
@@ -510,42 +529,57 @@ const Player: React.FC = () => {
             </Typography>
             <Divider sx={{ mb: 2 }} />
             <List>
-              {playlist.map((track, index) => (
-                <React.Fragment key={track.id}>
-                  <ListItemButton
-                    selected={currentTrackIndex === index}
-                    onClick={() => selectTrack(index)}
-                    sx={{
-                      borderRadius: 1,
-                      mb: 1,
-                      '&.Mui-selected': {
-                        backgroundColor: 'primary.light',
-                        '&:hover': {
+              {currentPagePlaylist.map((track, index) => {
+                const originalIndex = playlist.findIndex((t) => t.id === track.id)
+                return (
+                  <React.Fragment key={track.id}>
+                    <ListItemButton
+                      selected={currentTrackIndex === originalIndex}
+                      onClick={() => selectTrack(originalIndex)}
+                      sx={{
+                        borderRadius: 1,
+                        mb: 1,
+                        '&.Mui-selected': {
                           backgroundColor: 'primary.light',
+                          '&:hover': {
+                            backgroundColor: 'primary.light',
+                          },
                         },
-                      },
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-                      <CardMedia
-                        component="img"
-                        sx={{ width: 50, height: 50, borderRadius: 1, mr: 2 }}
-                        image={track.cover}
-                        alt={track.title}
-                      />
-                      <Box sx={{ flex: 1 }}>
-                        <Typography
-                          variant="body1"
-                          sx={{ fontWeight: 'medium' }}
-                        >
-                          {track.title}
-                        </Typography>
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', width: '100%' }}>
+                        <CardMedia
+                          component="img"
+                          sx={{ width: 50, height: 50, borderRadius: 1, mr: 2 }}
+                          image={track.cover}
+                          alt={track.title}
+                          loading="lazy"
+                        />
+                        <Box sx={{ flex: 1 }}>
+                          <Typography
+                            variant="body1"
+                            sx={{ fontWeight: 'medium' }}
+                          >
+                            {track.title}
+                          </Typography>
+                        </Box>
                       </Box>
-                    </Box>
-                  </ListItemButton>
-                </React.Fragment>
-              ))}
+                    </ListItemButton>
+                  </React.Fragment>
+                )
+              })}
             </List>
+            {totalPages > 1 && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+                <Pagination
+                  count={totalPages}
+                  page={currentPage}
+                  onChange={(_, page) => setCurrentPage(page)}
+                  color="primary"
+                  size="small"
+                />
+              </Box>
+            )}
           </Paper>
         </Grid>
       </Grid>

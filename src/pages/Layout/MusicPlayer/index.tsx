@@ -96,6 +96,7 @@ const CoverImage: React.FC<{ src?: string }> = ({ src }) => {
       component="img"
       image={src}
       onError={() => setError(true)}
+      loading="lazy"
       sx={{
         width: '100%',
         height: 'auto',
