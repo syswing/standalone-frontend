@@ -55,6 +55,7 @@ export default () => {
     import("socket.io-client").then(({ io }) => {
       socket = io(`${SOCKET_URL}/danmu`, {
         transports: ["websocket", "polling"],
+        path: "/api/socket.io",
       });
 
       socket.on("connect", () => {
