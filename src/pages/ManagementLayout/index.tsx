@@ -149,6 +149,8 @@ const getMenuIcon = (title: string) => {
       return <DescriptionIcon />;
     case "弹幕管理":
       return <DescriptionIcon />;
+    case "房间管理":
+      return <LiveTvIcon />;
     default:
       return <DashboardIcon />;
   }

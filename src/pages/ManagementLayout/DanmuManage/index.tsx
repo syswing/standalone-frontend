@@ -25,10 +25,11 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import request from "../../../request";
 
-const ROOMS = [
-  { roomId: "60937", roomName: "zard 1991" },
-  { roomId: "2561707", roomName: "张顺飞" },
-];
+interface RoomInfo {
+  roomId: string
+  roomName: string
+  isConnected: boolean
+}
 
 interface DanmuItem {
   id: number;
@@ -42,6 +43,7 @@ interface DanmuItem {
 }
 
 export default () => {
+  const [rooms, setRooms] = useState<RoomInfo[]>([]);
   const [roomId, setRoomId] = useState("");
   const [date, setDate] = useState("");
   const [page, setPage] = useState(0);
@@ -70,6 +72,12 @@ export default () => {
   }, [page, pageSize, roomId, date]);
 
   useEffect(() => { fetchList(); }, [fetchList]);
+
+  useEffect(() => {
+    request({ url: '/danmu/rooms', method: 'GET' }).then((res) => {
+      setRooms(res.data ?? [])
+    }).catch(() => {})
+  }, [])
 
   const handleSelectAll = (checked: boolean) => {
     setSelected(checked ? items.map((i) => i.id) : []);
@@ -115,7 +123,7 @@ export default () => {
             sx={{ minWidth: 160 }}
           >
             <MenuItem value="">全部</MenuItem>
-            {ROOMS.map((r) => (
+            {rooms.map((r) => (
               <MenuItem key={r.roomId} value={r.roomId}>
                 {r.roomName} ({r.roomId})
               </MenuItem>

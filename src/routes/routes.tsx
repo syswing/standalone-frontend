@@ -34,6 +34,7 @@ const Calendar = lazy(() => import('components/Calendar'))
 const Danmu = lazy(() => import('../pages/ManagementLayout/Danmu'))
 const DanmuReport = lazy(() => import('../pages/ManagementLayout/DanmuReport'))
 const DanmuManage = lazy(() => import('../pages/ManagementLayout/DanmuManage'))
+const DanmuRoomManage = lazy(() => import('../pages/ManagementLayout/DanmuRoomManage'))
 
 // 加载中组件 - 纯 CSS 实现，无 MUI 依赖
 const LoadingFallback = () => (
@@ -132,6 +133,11 @@ export const managementMenu = [
     path: '/management/danmu-manage',
     title: '弹幕管理',
     element: <LazyComponent component={DanmuManage} />,
+  },
+  {
+    path: '/management/danmu-rooms',
+    title: '房间管理',
+    element: <LazyComponent component={DanmuRoomManage} />,
   },
 ]
 

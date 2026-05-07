@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   TextField,
   Button,
@@ -12,17 +12,29 @@ import {
 import AutoStoriesIcon from "@mui/icons-material/AutoStories";
 import request from "../../../request";
 
-const ROOMS = [
-  { roomId: "60937", roomName: "zard 1991" },
-  { roomId: "2561707", roomName: "张顺飞" },
-];
+interface RoomInfo {
+  roomId: string
+  roomName: string
+  isConnected: boolean
+}
 
 export default () => {
-  const [roomId, setRoomId] = useState(ROOMS[0].roomId);
+  const [rooms, setRooms] = useState<RoomInfo[]>([])
+  const [roomId, setRoomId] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    request({ url: '/danmu/rooms', method: 'GET' }).then((res) => {
+      const list = res.data ?? []
+      setRooms(list)
+      if (list.length > 0 && !roomId) {
+        setRoomId(list[0].roomId)
+      }
+    }).catch(() => {})
+  }, [])
 
   const handleGenerate = async () => {
     if (!roomId || !date) return;
@@ -84,11 +96,15 @@ export default () => {
             onChange={(e) => setRoomId(e.target.value)}
             sx={{ minWidth: 160 }}
           >
-            {ROOMS.map((r) => (
+            {rooms.length === 0 ? (
+              <MenuItem value="" disabled>暂无房间</MenuItem>
+            ) : (
+              rooms.map((r) => (
               <MenuItem key={r.roomId} value={r.roomId}>
                 {r.roomName} ({r.roomId})
               </MenuItem>
-            ))}
+            ))
+            )}
           </TextField>
 
           <TextField
