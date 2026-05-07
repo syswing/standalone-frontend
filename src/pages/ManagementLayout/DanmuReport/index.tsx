@@ -33,7 +33,9 @@ export default () => {
       if (list.length > 0 && !roomId) {
         setRoomId(list[0].roomId)
       }
-    }).catch(() => {})
+    }).catch(() => {
+      console.error('Failed to fetch rooms')
+    })
   }, [])
 
   const handleGenerate = async () => {
@@ -64,6 +66,7 @@ export default () => {
       if (!reader) throw new Error("无法读取响应流");
 
       const decoder = new TextDecoder();
+      // eslint-disable-next-line no-constant-condition
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;

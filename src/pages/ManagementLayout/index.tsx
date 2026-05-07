@@ -216,6 +216,14 @@ export default () => {
   const location = useLocation();
   const { showSnackbar } = useSnackbar();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+  // 登录验证，无 token 直接重定向到登录页
+  useEffect(() => {
+    const token = localStorage.getItem('standalone-token')
+    if (!token) {
+      navigate('/login', { replace: true })
+    }
+  }, [])
   
   const [open, setOpen] = React.useState(!isMobile);
   const [openSnack, setOpenSnack] = React.useState(false);

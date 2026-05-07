@@ -76,7 +76,9 @@ export default () => {
   useEffect(() => {
     request({ url: '/danmu/rooms', method: 'GET' }).then((res) => {
       setRooms(res.data ?? [])
-    }).catch(() => {})
+    }).catch(() => {
+      console.error('Failed to fetch rooms')
+    })
   }, [])
 
   const handleSelectAll = (checked: boolean) => {
