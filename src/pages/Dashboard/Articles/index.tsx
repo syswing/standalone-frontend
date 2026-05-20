@@ -2,10 +2,6 @@ import React, { useEffect, useState, useMemo, useCallback } from 'react'
 import {
   Box,
   Card,
-  CardActionArea,
-  CardActions,
-  CardContent,
-  CardMedia,
   Chip,
   TextField,
   Typography,
@@ -17,18 +13,12 @@ import {
 import SearchIcon from '@mui/icons-material/Search'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import VisibilityIcon from '@mui/icons-material/Visibility'
-import FavoriteIcon from '@mui/icons-material/Favorite'
 import action from '../../../request/action'
 import { useDispatch, useSelector } from 'react-redux'
 import { setBlogList } from '../../../store/blogList'
-import Masonry from '@mui/lab/Masonry'
-import UpArticle from './UpArticle'
 import { useNavigate, useOutlet, Outlet } from 'react-router-dom'
 import dayjs from 'dayjs'
 import { styled } from '@mui/material/styles'
-import useWindowSize from 'hooks/useWindowSize'
-import VisitArticle from './VisitArticle'
-import CommentArticle from './CommentArticle'
 import CommentList from './CommentList'
 import { debounce } from 'lodash'
 
@@ -39,13 +29,39 @@ const bgs = [
 ]
 
 const StyledCard = styled(Card)(({ theme }) => ({
+  display: 'flex',
+  flexDirection: 'column',
   backgroundColor: 'transparent',
   transition: 'transform 0.3s ease, box-shadow 0.3s ease',
   '&:hover': {
-    transform: 'scale(1.02)',
-    boxShadow: theme.shadows[12],
+    transform: 'translateX(4px)',
+    boxShadow: theme.shadows[8],
+  },
+  [theme.breakpoints.up('sm')]: {
+    flexDirection: 'row',
   },
 }))
+
+const StyledCardMedia = styled(Box)(({ theme }) => ({
+  width: '100%',
+  height: 180,
+  flexShrink: 0,
+  cursor: 'pointer',
+  backgroundSize: 'cover',
+  backgroundPosition: 'center',
+  [theme.breakpoints.up('sm')]: {
+    width: 240,
+    minWidth: 240,
+  },
+}))
+
+const StyledCardContent = styled(Box)({
+  flex: 1,
+  display: 'flex',
+  flexDirection: 'column',
+  padding: 16,
+  minWidth: 0,
+})
 
 const TagChip = styled(Chip)<{ selected?: boolean }>(({ theme, selected }) => ({
   margin: theme.spacing(0.5),
@@ -63,7 +79,6 @@ const Articles = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const outlet = useOutlet()
-  const { width } = useWindowSize()
 
   const theme = useTheme()
   const isDark = theme.palette.mode === 'dark'
@@ -158,6 +173,27 @@ const Articles = () => {
     return map
   }, [blogList])
 
+  const getBlogDate = (blog: any) => {
+    return blog.create_time || blog.createdAt || blog.create_at || blog.date || blog.publish_time || blog.tables?.[0]?.rows?.[0]
+  }
+
+  const formatDate = (date: any) => {
+    let dateStr = ''
+    if(Array.isArray(date)) {
+      return date[0]
+    }else{
+      dateStr = String(date)
+    }
+    if (!date) return null
+    const d = dayjs(date)
+    if (d.isValid()) return d.format('YYYY-MM-DD')
+    // 尝试常见格式
+    const cleaned = String(date).trim()
+    const parsed = dayjs(cleaned, ['YYYY-MM-DD', 'YYYY-M-D', 'YYYY/MM/DD', 'YYYY/M/D', 'YYYY年M月D日'])
+    if (parsed.isValid()) return parsed.format('YYYY-MM-DD')
+    return null
+  }
+
   const getBlogImage = (blog: any) => {
     if (blog.main_pic_id) {
       return `/api/picture/getPicById?id=${blog.main_pic_id}`
@@ -178,51 +214,30 @@ const Articles = () => {
     return ''
   }
 
-  // Responsive masonry columns
-  const masonryColumns = useMemo(() => {
-    if (!width) return 3
-    if (width < 600) return 1
-    if (width < 960) return 2
-    if (width < 1280) return 3
-    return 4
-  }, [width])
-
   // Skeleton cards for loading state
   const renderSkeletons = () => (
-    <Masonry
-      columns={masonryColumns}
-      spacing={2}
-    >
-      {Array.from({ length: masonryColumns * 2 }).map((_, index) => (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {Array.from({ length: 4 }).map((_, index) => (
         <Card
           key={`skeleton-${index}`}
-          sx={{ backgroundColor: 'transparent' }}
+          sx={{ display: 'flex', flexDirection: 'row', backgroundColor: 'transparent' }}
         >
           <Skeleton
             variant="rectangular"
-            height={140}
-            sx={{ borderRadius: 1 }}
+            sx={{ width: 240, minWidth: 240, height: 180, borderRadius: 1 }}
           />
-          <CardContent>
-            <Skeleton
-              variant="text"
-              width="80%"
-              height={28}
-            />
-            <Skeleton
-              variant="text"
-              width="100%"
-              height={20}
-            />
-            <Skeleton
-              variant="text"
-              width="60%"
-              height={20}
-            />
-          </CardContent>
+          <Box sx={{ flex: 1, p: 2 }}>
+            <Skeleton variant="text" width="60%" height={28} />
+            <Skeleton variant="text" width="100%" height={20} sx={{ mt: 1 }} />
+            <Skeleton variant="text" width="80%" height={20} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 2 }}>
+              <Skeleton variant="text" width={100} height={20} />
+              <Skeleton variant="text" width={60} height={20} />
+            </Box>
+          </Box>
         </Card>
       ))}
-    </Masonry>
+    </Box>
   )
 
   // Error state
@@ -371,59 +386,55 @@ const Articles = () => {
             </Box>
           )}
 
-          {/* Article Grid */}
+          {/* Article List - 一行一条 */}
           {!isLoading && filteredArticles.length > 0 && (
-            <Masonry
-              columns={masonryColumns}
-              spacing={2}
-            >
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2,marginBottom: 4 }}>
               {Array.from(filteredArticles).map((blog: any, index) => (
                 <StyledCard key={blog.id ?? blog.name ?? index}>
-                  <CardActionArea
-                    onClick={() => {
-                      navigate(`/articles/${blog.name}`)
-                    }}
-                  >
-                    <CardMedia
-                      component="img"
-                      sx={{ height: 160, objectFit: 'cover' }}
-                      image={getBlogImage(blog)}
-                      alt={blog.name}
-                    />
-                    <CardContent sx={{ pb: 0 }}>
+                  <StyledCardMedia
+                    sx={{ backgroundImage: `url(${getBlogImage(blog)})` }}
+                    onClick={() => navigate(`/articles/${blog.name}`)}
+                  />
+                  <StyledCardContent>
+                    {/* 标题 */}
+                    <Typography
+                      variant="h6"
+                      component="div"
+                      sx={{
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        '&:hover': { color: 'primary.main' },
+                      }}
+                      onClick={() => navigate(`/articles/${blog.name}`)}
+                    >
+                      {blog.name}
+                    </Typography>
+
+                    {/* 摘要 */}
+                    {getBlogDescription(blog) && (
                       <Typography
-                        gutterBottom
-                        variant="h6"
-                        component="div"
+                        variant="body2"
+                        color="text.secondary"
                         sx={{
+                          mt: 0.5,
+                          flex: 1,
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
                         }}
                       >
-                        {blog.name}
+                        {getBlogDescription(blog)}
                       </Typography>
-                      {getBlogDescription(blog) && (
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                          }}
-                        >
-                          {getBlogDescription(blog)}
-                        </Typography>
-                      )}
-                    </CardContent>
-                  </CardActionArea>
+                    )}
 
-                  <CardActions sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+                    {/* 标签 */}
                     {blog.tag && (
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
                         {(Array.isArray(blog.tag) ? blog.tag : [blog.tag]).map(
                           (t: string) => (
                             <Chip
@@ -437,48 +448,39 @@ const Articles = () => {
                         )}
                       </Box>
                     )}
-                  </CardActions>
 
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      px: 1,
-                      pb: 1,
-                      gap: 0.5,
-                    }}
-                  >
-                    {blog.create_time && (
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ flex: 1 }}
-                      >
-                        {dayjs(blog.create_time).format('YYYY-MM-DD')}
-                      </Typography>
-                    )}
-                    {blog.visit && (
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 0.25,
-                        }}
-                      >
-                        <VisibilityIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    {/* 日期 + 浏览量 */}
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        mt: 'auto',
+                        pt: 1,
+                        gap: 2,
+                      }}
+                    >
+                      {formatDate(getBlogDate(blog)) ? (
                         <Typography variant="caption" color="text.secondary">
-                          {blog.visit}
+                          {formatDate(getBlogDate(blog))}
                         </Typography>
-                      </Box>
-                    )}
-                    <UpArticle
-                      up={blog.up ?? blog.zan}
-                      id={blog.id}
-                    />
-                  </Box>
+                      ) : (
+                        <Typography variant="caption" color="text.disabled">
+                          日期未知
+                        </Typography>
+                      )}
+                      {blog.visit && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+                          <VisibilityIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                          <Typography variant="caption" color="text.secondary">
+                            {blog.visit}
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
+                  </StyledCardContent>
                 </StyledCard>
               ))}
-            </Masonry>
+            </Box>
           )}
         </Box>
       )}

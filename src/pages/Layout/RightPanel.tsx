@@ -1,7 +1,7 @@
 import React, { lazy, Suspense } from 'react'
 import { Pause, MusicNote, Brightness4, Brightness7 } from '@mui/icons-material'
 import KeyboardTab from '@mui/icons-material/KeyboardTab'
-import { Box, Grid, Typography, Fab, Drawer } from '@mui/material'
+import { Box, Grid, Typography, IconButton, Drawer, Tooltip } from '@mui/material'
 import Calendar from 'components/Calendar'
 import About from 'pages/Dashboard/About'
 
@@ -132,173 +132,80 @@ const RightPanel: React.FC<RightPanelProps> = ({
         )}
       </Box>
       {/* <Calendar /> */}
-      {/* 音乐播放按钮 */}
-      <Fab
-        aria-label="music-tab"
-        onClick={toggleMusicPlay}
+      {/* 底部控制栏 替代之前的悬浮按钮 */}
+      <Box
         sx={{
           position: 'absolute',
-          bottom: '100px',
-          left: '20px',
+          bottom: 0,
+          left: 0,
+          right: 0,
           zIndex: 2,
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          animation: isMusicPlaying ? 'pulse 2s ease-in-out infinite' : 'none',
-          '&:hover': {
-            transform: isMusicPlaying ? 'scale(1.1) translateY(-2px) ' : 'scale(1.1) translateY(-2px)',
-            boxShadow: isMusicPlaying
-              ? '0 12px 28px rgba(102, 126, 234, 0.6) '
-              : '0 12px 28px rgba(245, 87, 108, 0.6) ',
-          },
-          '&:active': {
-            transform: 'scale(0.95) ',
-          },
-          '@keyframes pulse': {
-            '0%, 100%': {
-              boxShadow: '0 8px 20px rgba(102, 126, 234, 0.4)',
-            },
-            '50%': {
-              boxShadow: '0 8px 30px rgba(102, 126, 234, 0.7)',
-            },
-          },
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 1,
+          px: 2,
+          py: 1.5,
+          background: isDarkMode
+            ? 'linear-gradient(transparent, rgba(0,0,0,0.6))'
+            : 'linear-gradient(transparent, rgba(255,255,255,0.6))',
+          backdropFilter: 'blur(8px)',
         }}
       >
-        <Box
-          sx={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {isMusicPlaying ? (
-            <>
-              <Pause
-                fontSize="large"
-                sx={{
-                  animation: 'fadeIn 0.3s ease-in-out',
-                  '@keyframes fadeIn': {
-                    from: { opacity: 0, transform: 'scale(0.8)' },
-                    to: { opacity: 1, transform: 'scale(1)' },
-                  },
-                }}
-              />
-              <Box
-                sx={{
-                  position: 'absolute',
-                  width: '100%',
-                  height: '100%',
-                  borderRadius: '50%',
-                  border: '2px solid rgba(255, 255, 255, 0.5)',
-                  animation: 'ripple 1.5s ease-out infinite',
-                  '@keyframes ripple': {
-                    '0%': {
-                      transform: 'scale(1)',
-                      opacity: 1,
-                    },
-                    '100%': {
-                      transform: 'scale(1.5)',
-                      opacity: 0,
-                    },
-                  },
-                }}
-              />
-            </>
-          ) : (
-            <MusicNote
-              fontSize="large"
-              sx={{
-                animation: 'fadeIn 0.3s ease-in-out',
-                '@keyframes fadeIn': {
-                  from: { opacity: 0, transform: 'scale(0.8)' },
-                  to: { opacity: 1, transform: 'scale(1)' },
-                },
-              }}
-            />
-          )}
-        </Box>
-      </Fab>
+        <Tooltip title={isMusicPlaying ? '暂停音乐' : '播放音乐'} placement="top">
+          <IconButton
+            onClick={toggleMusicPlay}
+            size="small"
+            sx={{
+              color: isMusicPlaying ? 'primary.main' : 'text.primary',
+              transition: 'all 0.3s',
+              '&:hover': {
+                transform: 'scale(1.15)',
+              },
+            }}
+          >
+            {isMusicPlaying ? <Pause fontSize="small" /> : <MusicNote fontSize="small" />}
+          </IconButton>
+        </Tooltip>
 
-      {/* 主题切换按钮 */}
-      <Fab
-        aria-label="theme-toggle"
-        onClick={toggleTheme}
-        sx={{
-          position: 'absolute',
-          bottom: '180px',
-          left: '20px',
-          zIndex: 2,
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          '&:hover': {
-            transform: 'scale(1.1) translateY(-2px) rotate(180deg)',
-            boxShadow: isDarkMode ? '0 12px 28px rgba(255, 193, 7, 0.6)' : '0 12px 28px rgba(63, 81, 181, 0.6)',
-          },
-          '&:active': {
-            transform: 'scale(0.95)',
-          },
-        }}
-      >
-        <Box
-          sx={{
-            position: 'relative',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'transform 0.3s ease-in-out',
-          }}
-        >
-          {isDarkMode ? (
-            <Brightness7
-              fontSize="large"
-              sx={{
-                animation: 'fadeIn 0.3s ease-in-out',
-                '@keyframes fadeIn': {
-                  from: { opacity: 0, transform: 'scale(0.8)' },
-                  to: { opacity: 1, transform: 'scale(1)' },
-                },
-              }}
-            />
-          ) : (
-            <Brightness4
-              fontSize="large"
-              sx={{
-                animation: 'fadeIn 0.3s ease-in-out',
-                '@keyframes fadeIn': {
-                  from: { opacity: 0, transform: 'scale(0.8)' },
-                  to: { opacity: 1, transform: 'scale(1)' },
-                },
-              }}
-            />
-          )}
-        </Box>
-      </Fab>
+        <Tooltip title={isDarkMode ? '亮色模式' : '暗色模式'} placement="top">
+          <IconButton
+            onClick={toggleTheme}
+            size="small"
+            sx={{
+              color: 'text.primary',
+              transition: 'all 0.3s',
+              '&:hover': {
+                transform: 'scale(1.15) rotate(180deg)',
+              },
+            }}
+          >
+            {isDarkMode ? <Brightness7 fontSize="small" /> : <Brightness4 fontSize="small" />}
+          </IconButton>
+        </Tooltip>
 
-      {/* 折叠/展开按钮 */}
-      <Fab
-        aria-label="collapse-tab"
-        onClick={() => setIsMiddleCollapsed(!isMiddleCollapsed)}
-        sx={{
-          position: 'absolute',
-          bottom: '20px',
-          left: '20px',
-          zIndex: 2,
-          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          '&:hover': {
-            transform: 'scale(1.1) translateY(-2px) !important',
-            boxShadow: '0 12px 28px rgba(76, 175, 80, 0.6) !important',
-          },
-          '&:active': {
-            transform: 'scale(0.95) !important  ',
-          },
-        }}
-      >
-        <KeyboardTab
-          fontSize="large"
-          sx={{
-            transform: isMiddleCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
-            transition: 'transform 0.3s ease-in-out',
-          }}
-        />
-      </Fab>
+        <Tooltip title={isMiddleCollapsed ? '展开' : '折叠'} placement="top">
+          <IconButton
+            onClick={() => setIsMiddleCollapsed(!isMiddleCollapsed)}
+            size="small"
+            sx={{
+              color: 'text.primary',
+              transition: 'all 0.3s',
+              '&:hover': {
+                transform: 'scale(1.15)',
+              },
+            }}
+          >
+            <KeyboardTab
+              fontSize="small"
+              sx={{
+                transform: isMiddleCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
+                transition: 'transform 0.3s',
+              }}
+            />
+          </IconButton>
+        </Tooltip>
+      </Box>
     </Box>
   )
 }

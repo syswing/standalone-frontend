@@ -67,7 +67,7 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
     )
   }
 
-  // 桌面端左侧面板
+  // 桌面端左侧面板 - 移除 NavBar，只保留背景装饰
   if (isMiddleCollapsed) {
     return null
   }
@@ -97,18 +97,6 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
           transition: 'background-color 0.3s ease-in-out',
         }}
       />
-      <Box
-        className="gradient-scrollbar"
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          padding: '20px',
-          height: '100%',
-          overflowY: 'auto',
-        }}
-      >
-        <NavBar routes={routes} />
-      </Box>
     </Box>
   )
 }

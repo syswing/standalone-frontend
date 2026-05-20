@@ -48,6 +48,10 @@ const PlayerContainer = styled(Paper)(({ theme }) => ({
   borderRadius: theme.spacing(2),
   background: 'transparent',
   color: theme.palette.mode === 'dark' ? 'white' : theme.palette.text.primary,
+  height: '100%',
+  display: 'flex',
+  flexDirection: 'column',
+  overflow: 'hidden',
 }))
 
 const DefaultCover: React.FC = () => {
@@ -325,209 +329,174 @@ const MusicPlayer: React.FC = () => {
 
   return (
     <PlayerContainer>
-      <Grid
-        container
-        spacing={3}
-      >
-        {/* 左侧封面和控制 */}
-        <Grid
-          item
-          xs={12}
-          md={4}
-        >
-          <Card sx={{ height: '100%', backgroundColor: 'transparent', boxShadow: 'none' }}>
-            <CoverImage src={currentTrack?.cover} />
-          </Card>
-        </Grid>
+      {/* 上半部分：封面 + 控制 */}
+      <Box sx={{ flexShrink: 0 }}>
+        <Grid container spacing={3}>
+          {/* 左侧封面和控制 */}
+          <Grid item xs={12} md={4}>
+            <Card sx={{ height: '100%', backgroundColor: 'transparent', boxShadow: 'none' }}>
+              <CoverImage src={currentTrack?.cover} />
+            </Card>
+          </Grid>
 
-        {/* 右侧播放控制 */}
-        <Grid
-          item
-          xs={12}
-          md={8}
-        >
-          <Box sx={{ mb: 3 }}>
-            <Typography
-              variant="h5"
-              component="h2"
-              gutterBottom
-            >
-              {currentTrack?.title}
-            </Typography>
-          </Box>
-
-          {/* 进度条 */}
-          <Box sx={{ mb: 2, px: 1 }}>
-            <Slider
-              value={currentTime}
-              min={0}
-              max={duration || 100}
-              onChange={handleProgressChange}
-              onChangeCommitted={handleProgressChangeCommitted}
-              sx={{
-                color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
-                '& .MuiSlider-thumb': {
-                  width: 12,
-                  height: 12,
-                },
-              }}
-            />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Typography variant="caption">{formatTime(currentTime)}</Typography>
-              <Typography variant="caption">{formatTime(duration)}</Typography>
-            </Box>
-          </Box>
-
-          {/* 控制按钮 */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, mb: 2 }}>
-            <IconButton
-              onClick={toggleShuffle}
-              sx={{ color: isShuffleOn ? theme.palette.primary.main : iconColor }}
-            >
-              <Shuffle sx={{ fontSize: 20 }} />
-            </IconButton>
-            <IconButton
-              onClick={playPrevious}
-              sx={{ color: iconColor }}
-            >
-              <SkipPrevious sx={{ fontSize: 30 }} />
-            </IconButton>
-            <IconButton
-              onClick={togglePlay}
-              disabled={isLoading}
-              sx={{
-                backgroundColor: theme.palette.mode === 'dark' ? 'white' : theme.palette.primary.main,
-                color: theme.palette.mode === 'dark' ? '#667eea' : 'white',
-                '&:hover': {
-                  backgroundColor: theme.palette.mode === 'dark' ? '#f0f0f0' : theme.palette.primary.dark,
-                },
-                width: 50,
-                height: 50,
-              }}
-            >
-              {isLoading ? (
-                <CircularProgress size={24} sx={{ color: 'inherit' }} />
-              ) : isMusicPlaying ? (
-                <Pause sx={{ fontSize: 30 }} />
-              ) : (
-                <PlayArrow sx={{ fontSize: 30 }} />
-              )}
-            </IconButton>
-            <IconButton
-              onClick={playNext}
-              sx={{ color: iconColor }}
-            >
-              <SkipNext sx={{ fontSize: 30 }} />
-            </IconButton>
-            <IconButton
-              onClick={toggleRepeatMode}
-              sx={{ color: repeatMode !== 'off' ? theme.palette.primary.main : iconColor }}
-            >
-              {repeatMode === 'one' ? (
-                <RepeatOne sx={{ fontSize: 20 }} />
-              ) : (
-                <Repeat sx={{ fontSize: 20 }} />
-              )}
-            </IconButton>
-          </Box>
-
-          {/* 音量控制 */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1 }}>
-            <IconButton
-              onClick={toggleMute}
-              size="small"
-              sx={{ color: iconColor }}
-            >
-              {isMuted || volume === 0 ? (
-                <VolumeMute sx={{ fontSize: 20 }} />
-              ) : volume < 50 ? (
-                <VolumeDown sx={{ fontSize: 20 }} />
-              ) : (
-                <VolumeUp sx={{ fontSize: 20 }} />
-              )}
-            </IconButton>
-            <Slider
-              value={isMuted ? 0 : volume}
-              min={0}
-              max={100}
-              onChange={handleVolumeChange}
-              sx={{
-                color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
-                maxWidth: 200,
-                '& .MuiSlider-thumb': {
-                  width: 12,
-                  height: 12,
-                },
-              }}
-            />
-          </Box>
-        </Grid>
-
-        {/* 播放列表 */}
-        <Grid
-          item
-          xs={12}
-        >
-          <Divider sx={{ my: 2, borderColor: 'rgba(255,255,255,0.2)' }} />
-
-          {/* 搜索框 */}
-          <TextField
-            fullWidth
-            size="small"
-            placeholder="搜索歌曲..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            variant="outlined"
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon sx={{ color: iconColor, opacity: 0.7 }} />
-                </InputAdornment>
-              ),
-            }}
-            sx={{
-              mb: 2,
-              '& .MuiOutlinedInput-root': {
-                borderRadius: '24px',
-                backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                color: iconColor,
-                '& fieldset': {
-                  borderColor: 'rgba(255, 255, 255, 0.2)',
-                },
-                '&:hover fieldset': {
-                  borderColor: 'rgba(255, 255, 255, 0.4)',
-                },
-                '&.Mui-focused fieldset': {
-                  borderColor: theme.palette.primary.main,
-                },
-              },
-              '& .MuiInputBase-input::placeholder': {
-                color: iconColor,
-                opacity: 0.5,
-              },
-            }}
-          />
-
-          <Typography
-            variant="h6"
-            sx={{ mb: 2 }}
-          >
-            {searchText ? `搜索结果 (${filteredPlaylist.length})` : '播放列表'}
-          </Typography>
-
-          {/* 搜索结果为空 */}
-          {searchText && filteredPlaylist.length === 0 && (
-            <Box sx={{ py: 4, textAlign: 'center' }}>
-              <Typography variant="body2" sx={{ opacity: 0.6 }}>
-                没有找到匹配 "{searchText}" 的歌曲
+          {/* 右侧播放控制 */}
+          <Grid item xs={12} md={8}>
+            <Box sx={{ mb: 3 }}>
+              <Typography variant="h5" component="h2" gutterBottom>
+                {currentTrack?.title}
               </Typography>
             </Box>
-          )}
 
+            {/* 进度条 */}
+            <Box sx={{ mb: 2, px: 1 }}>
+              <Slider
+                value={currentTime}
+                min={0}
+                max={duration || 100}
+                onChange={handleProgressChange}
+                onChangeCommitted={handleProgressChangeCommitted}
+                sx={{
+                  color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+                  '& .MuiSlider-thumb': { width: 12, height: 12 },
+                }}
+              />
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Typography variant="caption">{formatTime(currentTime)}</Typography>
+                <Typography variant="caption">{formatTime(duration)}</Typography>
+              </Box>
+            </Box>
+
+            {/* 控制按钮 */}
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, mb: 2 }}>
+              <IconButton onClick={toggleShuffle} sx={{ color: isShuffleOn ? theme.palette.primary.main : iconColor }}>
+                <Shuffle sx={{ fontSize: 20 }} />
+              </IconButton>
+              <IconButton onClick={playPrevious} sx={{ color: iconColor }}>
+                <SkipPrevious sx={{ fontSize: 30 }} />
+              </IconButton>
+              <IconButton
+                onClick={togglePlay}
+                disabled={isLoading}
+                sx={{
+                  backgroundColor: theme.palette.mode === 'dark' ? 'white' : theme.palette.primary.main,
+                  color: theme.palette.mode === 'dark' ? '#667eea' : 'white',
+                  '&:hover': {
+                    backgroundColor: theme.palette.mode === 'dark' ? '#f0f0f0' : theme.palette.primary.dark,
+                  },
+                  width: 50,
+                  height: 50,
+                }}
+              >
+                {isLoading ? (
+                  <CircularProgress size={24} sx={{ color: 'inherit' }} />
+                ) : isMusicPlaying ? (
+                  <Pause sx={{ fontSize: 30 }} />
+                ) : (
+                  <PlayArrow sx={{ fontSize: 30 }} />
+                )}
+              </IconButton>
+              <IconButton onClick={playNext} sx={{ color: iconColor }}>
+                <SkipNext sx={{ fontSize: 30 }} />
+              </IconButton>
+              <IconButton onClick={toggleRepeatMode} sx={{ color: repeatMode !== 'off' ? theme.palette.primary.main : iconColor }}>
+                {repeatMode === 'one' ? <RepeatOne sx={{ fontSize: 20 }} /> : <Repeat sx={{ fontSize: 20 }} />}
+              </IconButton>
+            </Box>
+
+            {/* 音量控制 */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1 }}>
+              <IconButton onClick={toggleMute} size="small" sx={{ color: iconColor }}>
+                {isMuted || volume === 0 ? <VolumeMute sx={{ fontSize: 20 }} /> : volume < 50 ? <VolumeDown sx={{ fontSize: 20 }} /> : <VolumeUp sx={{ fontSize: 20 }} />}
+              </IconButton>
+              <Slider
+                value={isMuted ? 0 : volume}
+                min={0}
+                max={100}
+                onChange={handleVolumeChange}
+                sx={{
+                  color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+                  maxWidth: 200,
+                  '& .MuiSlider-thumb': { width: 12, height: 12 },
+                }}
+              />
+            </Box>
+          </Grid>
+        </Grid>
+
+        <Divider sx={{ my: 2, borderColor: 'rgba(255,255,255,0.2)' }} />
+      </Box>
+
+      {/* 下半部分：播放列表 - 自适应剩余高度 */}
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+        {/* 搜索框 */}
+        <TextField
+          fullWidth
+          size="small"
+          placeholder="搜索歌曲..."
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          variant="outlined"
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon sx={{ color: iconColor, opacity: 0.7 }} />
+              </InputAdornment>
+            ),
+          }}
+          sx={{
+            mb: 2,
+            flexShrink: 0,
+            '& .MuiOutlinedInput-root': {
+              borderRadius: '24px',
+              backgroundColor: 'rgba(255, 255, 255, 0.1)',
+              color: iconColor,
+              '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.2)' },
+              '&:hover fieldset': { borderColor: 'rgba(255, 255, 255, 0.4)' },
+              '&.Mui-focused fieldset': { borderColor: theme.palette.primary.main },
+            },
+            '& .MuiInputBase-input::placeholder': { color: iconColor, opacity: 0.5 },
+          }}
+        />
+
+        <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+          <Typography variant="h6">
+            {searchText ? `搜索结果 (${filteredPlaylist.length})` : '播放列表'}
+          </Typography>
+          {totalPages > 1 && (
+            <Pagination
+              count={totalPages}
+              page={currentPage}
+              onChange={handlePageChange}
+              color="primary"
+              size="small"
+              sx={{
+                '& .MuiPaginationItem-root': { color: iconColor },
+                '& .MuiPaginationItem-page.Mui-selected': {
+                  backgroundColor: theme.palette.mode === 'dark' ? 'white' : theme.palette.primary.main,
+                  color: theme.palette.mode === 'dark' ? '#667eea' : 'white',
+                  '&:hover': {
+                    backgroundColor: theme.palette.mode === 'dark' ? '#f0f0f0' : theme.palette.primary.dark,
+                  },
+                },
+              }}
+            />
+          )}
+        </Box>
+
+        {/* 搜索结果为空 */}
+        {searchText && filteredPlaylist.length === 0 && (
+          <Box sx={{ py: 4, textAlign: 'center' }}>
+            <Typography variant="body2" sx={{ opacity: 0.6 }}>
+              没有找到匹配 "{searchText}" 的歌曲
+            </Typography>
+          </Box>
+        )}
+
+        {/* 歌曲列表 - 可滚动 */}
+        <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
           <List>
             {currentPagePlaylist.map((track, index) => {
               const actualIndex = startIndex + index
-              // 在原始 playlist 中找到该曲目的真实索引
               const originalIndex = playlist.findIndex((t) => t.id === track.id)
               return (
                 <React.Fragment key={track.id}>
@@ -541,10 +510,7 @@ const MusicPlayer: React.FC = () => {
                     <Box sx={{ flex: 1 }}>
                       <Typography variant="body2">{track.title}</Typography>
                     </Box>
-                    <Typography
-                      variant="caption"
-                      sx={{ opacity: 0.7 }}
-                    >
+                    <Typography variant="caption" sx={{ opacity: 0.7 }}>
                       {formatTime(track.duration)}
                     </Typography>
                   </PlaylistItem>
@@ -553,31 +519,8 @@ const MusicPlayer: React.FC = () => {
               )
             })}
           </List>
-          {/* 分页组件 */}
-          {totalPages > 1 && (
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-              <Pagination
-                count={totalPages}
-                page={currentPage}
-                onChange={handlePageChange}
-                color="primary"
-                sx={{
-                  '& .MuiPaginationItem-root': {
-                    color: iconColor,
-                  },
-                  '& .MuiPaginationItem-page.Mui-selected': {
-                    backgroundColor: theme.palette.mode === 'dark' ? 'white' : theme.palette.primary.main,
-                    color: theme.palette.mode === 'dark' ? '#667eea' : 'white',
-                    '&:hover': {
-                      backgroundColor: theme.palette.mode === 'dark' ? '#f0f0f0' : theme.palette.primary.dark,
-                    },
-                  },
-                }}
-              />
-            </Box>
-          )}
-        </Grid>
-      </Grid>
+        </Box>
+      </Box>
     </PlayerContainer>
   )
 }

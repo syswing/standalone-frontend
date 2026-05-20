@@ -1,6 +1,6 @@
 import React from 'react'
-import { Box, Container, Grid, Card, Fab } from '@mui/material'
-import { Outlet } from 'react-router-dom'
+import { Box, Container, Grid, Card, IconButton, Button } from '@mui/material'
+import { Outlet, Link, useLocation, matchPath } from 'react-router-dom'
 import MenuIcon from '@mui/icons-material/Menu'
 import TocIcon from '@mui/icons-material/Toc'
 
@@ -12,6 +12,8 @@ interface MiddlePanelProps {
   setMobileMenuOpen: (open: boolean) => void
   setMobileTocOpen: (open: boolean) => void
   theme: any
+  routes: any[]
+  backgroundImageUrl: string
 }
 
 const MiddlePanel: React.FC<MiddlePanelProps> = ({
@@ -22,26 +24,145 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
   setMobileMenuOpen,
   setMobileTocOpen,
   theme,
+  routes,
+  backgroundImageUrl,
 }) => {
+  const location = useLocation()
+  const activeRoutes = routes.filter((r: any) => !r.isDeleted && r.isActive)
   return (
     <Box
-      style={{
+      sx={{
         width: widths.middle,
         height: 'var(--app-height, 100dvh)',
-        backgroundColor: theme.palette.background.default,
         position: 'relative',
+        backgroundImage: backgroundImageUrl ? `url(${backgroundImageUrl})` : 'none',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        transition: 'width 0.3s ease-in-out',
+        opacity: widths.middle === '0%' ? 0 : 1,
+        visibility: widths.middle === '0%' ? 'hidden' : 'visible',
         boxShadow:
           widths.middle !== '0%'
             ? isDarkMode
               ? 'inset 15px 0 20px -10px rgba(255, 255, 255, 0.05), inset -15px 0 20px -10px rgba(255, 255, 255, 0.05)'
               : 'inset 15px 0 20px -10px rgba(0, 0, 0, 0.15), inset -15px 0 20px -10px rgba(0, 0, 0, 0.15)'
             : 'none',
-        overflow: 'auto',
-        transition: 'width 0.3s ease-in-out',
-        opacity: widths.middle === '0%' ? 0 : 1,
-        visibility: widths.middle === '0%' ? 'hidden' : 'visible',
       }}
     >
+      {/* 毛玻璃遮罩 */}
+      <Box
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.75)' : 'rgba(255, 255, 255, 0.85)',
+          backdropFilter: 'blur(8px)',
+        }}
+      />
+
+      {/* 内容区域 */}
+      <Box
+        sx={{
+          position: 'relative',
+          zIndex: 1,
+          height: '100%',
+          overflow: 'auto',
+        }}
+      >
+      {/* 移动端顶部导航栏 - 放在内容前面 */}
+      {isMobile && (
+        <Box
+          sx={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 1100,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            px: 1.5,
+            height: 48,
+            backgroundColor: theme.palette.background.paper,
+            borderBottom: `1px solid ${theme.palette.divider}`,
+            backdropFilter: 'blur(8px)',
+          }}
+        >
+          <IconButton
+            color="primary"
+            aria-label="menu"
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <MenuIcon />
+          </IconButton>
+
+          {currentBlog.tocContent && (
+            <IconButton
+              color="secondary"
+              aria-label="toc"
+              onClick={() => setMobileTocOpen(true)}
+            >
+              <TocIcon />
+            </IconButton>
+          )}
+        </Box>
+      )}
+
+      {/* 桌面端顶部导航栏 */}
+      {!isMobile && (
+        <Box
+          sx={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 10,
+            borderBottom: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'}`,
+            backdropFilter: 'blur(12px)',
+          }}
+        >
+          {/* 导航按钮 */}
+          <Box
+            sx={{
+              position: 'relative',
+              zIndex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+              px: 2.5,
+              py: 1,
+              overflowX: 'auto',
+              '&::-webkit-scrollbar': { height: 0 },
+            }}
+          >
+            {activeRoutes.map((route: any) => {
+              const matched = !!matchPath({ path: route.path, end: false }, location.pathname)
+              return (
+                <Button
+                  key={route.id}
+                  component={Link}
+                  to={route.path}
+                  disableRipple
+                  sx={{
+                    minWidth: 'auto',
+                    px: 1.5,
+                    py: 0.5,
+                    borderRadius: 2,
+                    fontSize: '0.8125rem',
+                    fontWeight: matched ? 600 : 400,
+                    color: matched ? '#fff' : 'text.primary',
+                    bgcolor: matched ? 'primary.main' : 'transparent',
+                    '&:hover': {
+                      bgcolor: matched ? 'primary.dark' : 'action.hover',
+                    },
+                    textTransform: 'none',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  {route.title || route.name}
+                </Button>
+              )
+            })}
+          </Box>
+        </Box>
+      )}
+
       {widths.middle !== '0%' && (
         <Container
           maxWidth={'xl'}
@@ -51,7 +172,7 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
             padding: isMobile ? '10px' : '24px',
           }}
         >
-          <Grid className={isMobile ? 'pt-2' : 'pt-5'} container spacing={1}>
+          <Grid className={isMobile ? 'pt-2' : ''} container spacing={1}>
             <Grid item xs={12}>
               <Card
                 style={{
@@ -65,41 +186,7 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
           </Grid>
         </Container>
       )}
-
-      {/* 移动端浮动按钮 */}
-      {isMobile && (
-        <>
-          <Fab
-            color="primary"
-            aria-label="menu"
-            onClick={() => setMobileMenuOpen(true)}
-            style={{
-              position: 'fixed',
-              bottom: '20px',
-              left: '20px',
-              zIndex: 1000,
-            }}
-          >
-            <MenuIcon />
-          </Fab>
-
-          {currentBlog.tocContent && (
-            <Fab
-              color="secondary"
-              aria-label="toc"
-              onClick={() => setMobileTocOpen(true)}
-              style={{
-                position: 'fixed',
-                bottom: '20px',
-                right: '20px',
-                zIndex: 1000,
-              }}
-            >
-              <TocIcon />
-            </Fab>
-          )}
-        </>
-      )}
+      </Box>
     </Box>
   )
 }

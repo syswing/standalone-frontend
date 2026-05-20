@@ -40,14 +40,36 @@ export default function Layout() {
         palette: {
           mode: isDarkMode ? 'dark' : 'light',
           primary: {
-            main: isDarkMode ? '#90caf9' : '#1976d2',
+            main: isDarkMode ? '#818cf8' : '#6366f1',
+            light: isDarkMode ? '#a5b4fc' : '#818cf8',
+            dark: isDarkMode ? '#6366f1' : '#4f46e5',
           },
           secondary: {
-            main: isDarkMode ? '#f48fb1' : '#dc004e',
+            main: isDarkMode ? '#f472b6' : '#ec4899',
+            light: isDarkMode ? '#f9a8d4' : '#f472b6',
+            dark: isDarkMode ? '#ec4899' : '#db2777',
           },
           background: {
-            default: isDarkMode ? '#121212' : '#ebebeb',
-            paper: isDarkMode ? '#1e1e1e' : '#ffffff',
+            default: isDarkMode ? '#0f172a' : '#f1f5f9',
+            paper: isDarkMode ? '#1e293b' : '#ffffff',
+          },
+          divider: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
+        },
+        shape: {
+          borderRadius: 12,
+        },
+        typography: {
+          fontFamily: '"Inter", "Roboto", "Noto Sans SC", sans-serif',
+        },
+        components: {
+          MuiCard: {
+            styleOverrides: {
+              root: {
+                boxShadow: isDarkMode
+                  ? '0 1px 3px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2)'
+                  : '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06)',
+              },
+            },
           },
         },
       }),
@@ -62,7 +84,7 @@ export default function Layout() {
   useEffect(() => {
     localStorage.setItem('theme', isDarkMode ? 'dark' : 'light')
     // 更新 body 背景色
-    document.body.style.backgroundColor = isDarkMode ? '#121212' : '#ebebeb'
+    document.body.style.backgroundColor = isDarkMode ? '#0f172a' : '#f1f5f9'
   }, [isDarkMode])
 
   // 切换主题 
@@ -142,6 +164,8 @@ export default function Layout() {
           setMobileMenuOpen={setMobileMenuOpen}
           setMobileTocOpen={setMobileTocOpen}
           theme={theme}
+          routes={routes}
+          backgroundImageUrl={backgroundImageUrl}
         />
 
         {/* 右侧面板 */}

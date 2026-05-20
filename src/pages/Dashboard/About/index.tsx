@@ -40,7 +40,7 @@ const About = ({ bingPic }) => {
             color="text.secondary"
             sx={{ mt: 1, mb: 2, color: '#fff' }}
           >
-            来到这里就是缘分，留个脚印再走吧~
+            来者既是缘~
           </Typography>
           <Stack
             direction="row"
