@@ -43,8 +43,8 @@ const RightPanel: React.FC<RightPanelProps> = ({
   theme,
 }) => {
   console.log('RightPanel', currentBlog)
-  // 移动端目录抽屉
-  if (isMobile && currentBlog?.tocContent) {
+  // 移动端目录抽屉（非折叠模式）
+  if (isMobile && !isMiddleCollapsed && currentBlog?.tocContent) {
     return (
       <Drawer
         anchor="right"
@@ -81,8 +81,8 @@ const RightPanel: React.FC<RightPanelProps> = ({
     )
   }
 
-  // 桌面端右侧面板
-  if (isMobile) {
+  // 桌面端右侧面板（移动端折叠时也显示）
+  if (isMobile && !isMiddleCollapsed) {
     return null
   }
 

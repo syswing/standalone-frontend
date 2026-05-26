@@ -117,12 +117,12 @@ export default function Layout() {
 
   // 计算宽度
   const getWidths = () => {
-    if (size.width < 960) {
-      return { left: '0%', middle: '100%', right: '0%' }
-    }
-
     if (isMiddleCollapsed) {
       return { left: '0%', middle: '0%', right: '100%' }
+    }
+
+    if (size.width < 960) {
+      return { left: '0%', middle: '100%', right: '0%' }
     }
 
     return { left: 'auto', middle: '960px', right: 'auto' }
@@ -164,15 +164,17 @@ export default function Layout() {
             toggleTheme={toggleTheme}
             toggleMusicPlay={toggleMusicPlay}
             isMusicPlaying={isMusicPlaying}
+            setIsMiddleCollapsed={setIsMiddleCollapsed}
           />
         </Box>
 
         {/* 中间内容面板 — 固定 960px */}
         <Box
           sx={{
-            flex: isMobile ? 1 : '0 0 auto',
+            flex: isMiddleCollapsed ? '0 0 0px' : (isMobile ? 1 : '0 0 auto'),
             width: isDesktop ? '960px' : widths.middle,
-            minWidth: isMobile ? 0 : 0,
+            minWidth: 0,
+            overflow: isMiddleCollapsed ? 'hidden' : 'visible',
           }}
         >
           <MiddlePanel
@@ -191,7 +193,7 @@ export default function Layout() {
         {/* 右侧面板 — flex: 1 填满剩余空间 */}
         <Box
           sx={{
-            display: isMobile ? 'none' : 'flex',
+            display: isMobile && !isMiddleCollapsed ? 'none' : 'flex',
             flex: isDesktop ? 1 : 'none',
             width: isDesktop ? 'auto' : widths.right,
             minWidth: isDesktop ? 240 : 0,

@@ -1,6 +1,6 @@
 import React from 'react'
 import { Box, Drawer, IconButton, Tooltip } from '@mui/material'
-import { Pause, MusicNote, Brightness4, Brightness7 } from '@mui/icons-material'
+import { Pause, MusicNote, Brightness4, Brightness7, KeyboardTab } from '@mui/icons-material'
 import NavBar from './NavBar'
 
 interface LeftPanelProps {
@@ -15,6 +15,7 @@ interface LeftPanelProps {
   toggleTheme: () => void
   toggleMusicPlay: () => void
   isMusicPlaying: boolean
+  setIsMiddleCollapsed: (collapsed: boolean) => void
 }
 
 const LeftPanel: React.FC<LeftPanelProps> = ({
@@ -29,6 +30,7 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
   toggleTheme,
   toggleMusicPlay,
   isMusicPlaying,
+  setIsMiddleCollapsed,
 }) => {
   console.log('routes:', routes)
   // 移动端导航抽屉
@@ -92,6 +94,11 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
             <Tooltip title={isDarkMode ? '亮色模式' : '暗色模式'}>
               <IconButton onClick={toggleTheme} size="small" sx={{ color: 'text.primary' }}>
                 {isDarkMode ? <Brightness7 fontSize="small" /> : <Brightness4 fontSize="small" />}
+              </IconButton>
+            </Tooltip>
+            <Tooltip title={isMiddleCollapsed ? '展开' : '折叠'}>
+              <IconButton onClick={() => { setIsMiddleCollapsed(!isMiddleCollapsed); setMobileMenuOpen(false); }} size="small" sx={{ color: 'text.primary' }}>
+                <KeyboardTab fontSize="small" sx={{ transform: isMiddleCollapsed ? 'rotate(0deg)' : 'rotate(180deg)', transition: 'transform 0.3s' }} />
               </IconButton>
             </Tooltip>
           </Box>
