@@ -117,7 +117,7 @@ export default function Layout() {
 
   // 计算宽度
   const getWidths = () => {
-    if (size.width <= 600) {
+    if (size.width < 960) {
       return { left: '0%', middle: '100%', right: '0%' }
     }
 
@@ -125,67 +125,96 @@ export default function Layout() {
       return { left: '0%', middle: '0%', right: '100%' }
     }
 
-    return { left: '25%', middle: '50%', right: '25%' }
+    return { left: 'auto', middle: '960px', right: 'auto' }
   }
 
   const widths = getWidths()
-  const isMobile = size.width <= 600
+  const isMobile = size.width < 960
+  const isDesktop = !isMobile && !isMiddleCollapsed
 
   return (
     <ThemeProvider theme={theme}>
       <Box
-        style={{
-          overflow: 'auto',
+        sx={{
           width: '100%',
           height: 'var(--app-height, 100dvh)',
           backgroundColor: theme.palette.background.default,
           display: 'flex',
+          overflow: 'hidden',
         }}
       >
-        {/* 左侧面板 */}
-        <LeftPanel
-          isMobile={isMobile}
-          isMiddleCollapsed={isMiddleCollapsed}
-          mobileMenuOpen={mobileMenuOpen}
-          setMobileMenuOpen={setMobileMenuOpen}
-          routes={routes}
-          backgroundImageUrl={backgroundImageUrl}
-          isDarkMode={isDarkMode}
-          widths={widths}
-        />
+        {/* 左侧面板 — flex: 1 填满剩余空间 */}
+        <Box
+          sx={{
+            display: isMobile ? 'none' : 'flex',
+            flex: isDesktop ? 1 : 'none',
+            width: isDesktop ? 'auto' : widths.left,
+            minWidth: 0,
+          }}
+        >
+          <LeftPanel
+            isMobile={isMobile}
+            isMiddleCollapsed={isMiddleCollapsed}
+            mobileMenuOpen={mobileMenuOpen}
+            setMobileMenuOpen={setMobileMenuOpen}
+            routes={routes}
+            backgroundImageUrl={backgroundImageUrl}
+            isDarkMode={isDarkMode}
+            widths={{ ...widths, left: isDesktop ? '100%' : widths.left }}
+            toggleTheme={toggleTheme}
+            toggleMusicPlay={toggleMusicPlay}
+            isMusicPlaying={isMusicPlaying}
+          />
+        </Box>
 
-        {/* 中间内容区域 */}
+        {/* 中间内容面板 — 固定 960px */}
+        <Box
+          sx={{
+            flex: isMobile ? 1 : '0 0 auto',
+            width: isDesktop ? '960px' : widths.middle,
+            minWidth: isMobile ? 0 : 0,
+          }}
+        >
+          <MiddlePanel
+            isMobile={isMobile}
+            widths={{ ...widths, middle: isDesktop ? '100%' : widths.middle }}
+            isDarkMode={isDarkMode}
+            currentBlog={currentBlog}
+            setMobileMenuOpen={setMobileMenuOpen}
+            setMobileTocOpen={setMobileTocOpen}
+            theme={theme}
+            routes={routes}
+            backgroundImageUrl={backgroundImageUrl}
+          />
+        </Box>
 
-        <MiddlePanel
-          isMobile={isMobile}
-          widths={widths}
-          isDarkMode={isDarkMode}
-          currentBlog={currentBlog}
-          setMobileMenuOpen={setMobileMenuOpen}
-          setMobileTocOpen={setMobileTocOpen}
-          theme={theme}
-          routes={routes}
-          backgroundImageUrl={backgroundImageUrl}
-        />
-
-        {/* 右侧面板 */}
-        <RightPanel
-          isMobile={isMobile}
-          isMiddleCollapsed={isMiddleCollapsed}
-          mobileTocOpen={mobileTocOpen}
-          setMobileTocOpen={setMobileTocOpen}
-          setIsMiddleCollapsed={setIsMiddleCollapsed}
-          toggleTheme={toggleTheme}
-          toggleMusicPlay={toggleMusicPlay}
-          isMusicPlaying={isMusicPlaying}
-          isDarkMode={isDarkMode}
-          currentBlog={currentBlog}
-          bingPic={bingPic}
-          currentPic={currentPic}
-          backgroundImageUrl={backgroundImageUrl}
-          widths={widths}
-          theme={theme}
-        />
+        {/* 右侧面板 — flex: 1 填满剩余空间 */}
+        <Box
+          sx={{
+            display: isMobile ? 'none' : 'flex',
+            flex: isDesktop ? 1 : 'none',
+            width: isDesktop ? 'auto' : widths.right,
+            minWidth: isDesktop ? 240 : 0,
+          }}
+        >
+          <RightPanel
+            isMobile={isMobile}
+            isMiddleCollapsed={isMiddleCollapsed}
+            mobileTocOpen={mobileTocOpen}
+            setMobileTocOpen={setMobileTocOpen}
+            setIsMiddleCollapsed={setIsMiddleCollapsed}
+            toggleTheme={toggleTheme}
+            toggleMusicPlay={toggleMusicPlay}
+            isMusicPlaying={isMusicPlaying}
+            isDarkMode={isDarkMode}
+            currentBlog={currentBlog}
+            bingPic={bingPic}
+            currentPic={currentPic}
+            backgroundImageUrl={backgroundImageUrl}
+            widths={{ ...widths, right: isDesktop ? '100%' : widths.right }}
+            theme={theme}
+          />
+        </Box>
       </Box>
     </ThemeProvider>
   )

@@ -54,12 +54,22 @@ const RightPanel: React.FC<RightPanelProps> = ({
           style: {
             width: '80%',
             maxWidth: '300px',
-            backgroundColor: theme.palette.background.paper,
+            background: 'transparent',
           },
         }}
       >
         <Box
+          className="glass"
           style={{
+            position: 'absolute',
+            inset: 0,
+            backdropFilter: 'blur(8px)',
+          }}
+        />
+        <Box
+          style={{
+            position: 'relative',
+            zIndex: 1,
             padding: '20px',
             height: '100%',
             overflowY: 'auto',
@@ -82,7 +92,7 @@ const RightPanel: React.FC<RightPanelProps> = ({
         width: widths.right,
         height: 'var(--app-height, 100dvh)',
         backgroundImage: backgroundImageUrl ? `url(${backgroundImageUrl})` : 'none',
-        backgroundSize: isMiddleCollapsed ? 'cover' : '800%',
+        backgroundSize: 'cover',
         backgroundPosition: isMiddleCollapsed ? 'center' : 'right center',
         backgroundRepeat: 'no-repeat',
         position: 'relative',
@@ -120,9 +130,6 @@ const RightPanel: React.FC<RightPanelProps> = ({
         }}
       >
         {isMiddleCollapsed && bingPic?.images?.[currentPic] && <About bingPic={bingPic}/>}
-
-
-
         {!isMiddleCollapsed && currentBlog?.tocContent && (
           <Box style={{ flex: 1 }}>
             <Suspense fallback={<div style={{ textAlign: 'center', padding: 16 }}>加载中...</div>}>

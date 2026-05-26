@@ -31,14 +31,14 @@
     </style>
     <script>
       // iOS Safari viewport height fix: 监听 resize 事件更新 CSS 变量
-      function setAppHeight() {
-        document.documentElement.style.setProperty('--app-height', window.innerHeight + 'px');
-      }
-      setAppHeight();
-      window.addEventListener('resize', setAppHeight);
-      window.addEventListener('orientationchange', function() {
-        setTimeout(setAppHeight, 100);
-      });
+      // function setAppHeight() {
+      //   document.documentElement.style.setProperty('--app-height', window.innerHeight + 'px');
+      // }
+      // setAppHeight();
+      // window.addEventListener('resize', setAppHeight);
+      // window.addEventListener('orientationchange', function() {
+      //   setTimeout(setAppHeight, 100);
+      // });
     </script>
   </head>
   <body>

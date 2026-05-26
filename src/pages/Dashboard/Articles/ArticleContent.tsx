@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { setBlogMd } from 'store/currentBlog'
 import { useParams, useNavigate } from 'react-router-dom'
 import action from 'request/action'
 import DeepseekChat from 'components/DeepseekChat'
+import ImageViewer from 'components/ImageViewer'
 import { useDispatch, useSelector } from 'react-redux'
 import useWindowSize from 'hooks/useWindowSize'
-import { Grid, Paper, CircularProgress, Alert, useTheme } from '@mui/material'
+import { Paper, CircularProgress, Alert, useTheme } from '@mui/material'
 import MarkdownIt from 'markdown-it'
 import mk from 'markdown-it-katex'
 
@@ -22,9 +23,7 @@ const normalizeKatexDelimiters = (content: string) => {
 
 
 export default () => {
-  const divRef = React.useRef<any>(null)
   const size = useWindowSize()
-  const [isScrollbarVisible, setIsScrollbarVisible] = useState(false)
   const params = useParams()
   const navigate = useNavigate()
   const articleName = params.articleName
@@ -32,6 +31,8 @@ export default () => {
   const [currentBlog, setCurrentBlog] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [viewerSrc, setViewerSrc] = useState<string | null>(null)
   const dispatch = useDispatch()
   const parentTheme = useTheme()
   const isDarkMode = parentTheme.palette.mode === 'dark'
@@ -74,27 +75,6 @@ export default () => {
     }
   }, [visitMd])
 
-  useEffect(() => {
-    const checkScrollbar = () => {
-      if (divRef.current) {
-        setIsScrollbarVisible(divRef.current.scrollHeight > divRef.current.clientHeight)
-      }
-    }
-
-    checkScrollbar()
-
-    const resizeObserver = new ResizeObserver(checkScrollbar)
-    if (divRef.current) {
-      resizeObserver.observe(divRef.current)
-    }
-
-    return () => {
-      if (divRef.current) {
-        resizeObserver.unobserve(divRef.current)
-      }
-    }
-  }, [currentBlog])
-
   // 动态加载对应的 CSS
   useEffect(() => {
     const existingStyle = document.getElementById('markdown-theme-style')
@@ -119,121 +99,116 @@ export default () => {
     }
   }, [isDarkMode])
 
+  // 图片点击查看
+  useEffect(() => {
+    const container = contentRef.current
+    if (!container) return
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (target.tagName === 'IMG') {
+        const img = target as HTMLImageElement
+        setViewerSrc(img.src)
+        e.preventDefault()
+      }
+    }
+    container.addEventListener('click', handleClick)
+    return () => container.removeEventListener('click', handleClick)
+  }, [currentBlog])
+
   // 加载状态
   if (loading) {
     return (
-      <Grid container spacing={2}>
-        <Grid item xs>
-          <Paper
-            elevation={4}
-            style={{
-              height: (size?.height || 0) - 40,
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              background: 'transparent',
-              backdropFilter: 'blur(20px)',
-            }}
-          >
-            <CircularProgress />
-          </Paper>
-        </Grid>
-      </Grid>
+      <Paper
+        elevation={4}
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: 200,
+          background: 'transparent',
+          backdropFilter: 'blur(20px)',
+        }}
+      >
+        <CircularProgress />
+      </Paper>
     )
   }
 
   // 错误状态
   if (error) {
     return (
-      <Grid container spacing={2}>
-        <Grid item xs>
-          <Paper
-            elevation={4}
-            style={{
-              height: (size?.height || 0) - 40,
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              background: 'transparent',
-              backdropFilter: 'blur(20px)',
-              padding: 20,
-            }}
-          >
-            <Alert
-              severity="error"
-              action={<button onClick={() => navigate('/articles')}>返回列表</button>}
-            >
-              {error}
-            </Alert>
-          </Paper>
-        </Grid>
-      </Grid>
+      <Paper
+        elevation={4}
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: 200,
+          background: 'transparent',
+          backdropFilter: 'blur(20px)',
+          p: 2.5,
+        }}
+      >
+        <Alert
+          severity="error"
+          action={<button onClick={() => navigate('/articles')}>返回列表</button>}
+          sx={{ width: '100%' }}
+        >
+          {error}
+        </Alert>
+      </Paper>
     )
   }
 
   // 空数据状态
   if (!currentBlog) {
     return (
-      <Grid container spacing={2}>
-        <Grid item xs>
-          <Paper
-            elevation={4}
-            style={{
-              height: (size?.height || 0) - 40,
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              background: 'transparent',
-              backdropFilter: 'blur(20px)',
-            }}
-          >
-            <Alert severity="warning">文章不存在</Alert>
-          </Paper>
-        </Grid>
-      </Grid>
+      <Paper
+        elevation={4}
+        sx={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: 200,
+          background: 'transparent',
+          backdropFilter: 'blur(20px)',
+        }}
+      >
+        <Alert severity="warning">文章不存在</Alert>
+      </Paper>
     )
   }
 
   console.log('currentBlog', currentBlog)
 
   return (
-    <Grid container spacing={2}>
-      <Grid
-        item
-        xs
-        style={{
-          overflow: 'hidden',
-          paddingRight: size.width > 600 ? 0 : 10,
-          backdropFilter: 'blur(20px)',
-        }}
-      >
-        <Paper
-          ref={divRef}
-          elevation={4}
-          className="gradient-scrollbar"
+    <>
+      <Paper
+      elevation={4}
+      sx={{
+        background: 'transparent',
+        backdropFilter: 'blur(20px)',
+        overflow: 'hidden',
+      }}
+    >
+      {currentBlog.name === 'deepseek测试' ? (
+        <DeepseekChat />
+      ) : (
+        <div
+          ref={contentRef}
+          className="markdown-body"
           style={{
-            overflowY: 'auto',
-            marginRight: isScrollbarVisible ? '-15px' : 0,
+            padding: size.width > 600 ? 24 : 16,
+            minHeight: 150,
             background: 'transparent',
+            color: isDarkMode ? '#c9d1d9' : '#24292f',
           }}
-        >
-          {currentBlog.name === 'deepseek测试' ? (
-            <DeepseekChat />
-          ) : (
-            <div
-              className="markdown-body"
-              style={{
-                padding: 20,
-                minHeight: 150,
-                background: 'transparent',
-                color: isDarkMode ? '#c9d1d9' : '#24292f',
-              }}
-              lang="latex"
-              dangerouslySetInnerHTML={{ __html: markdownIt.render(normalizeKatexDelimiters(currentBlog.content || '')) }}
-            ></div>
-          )}
-        </Paper>
-      </Grid>
-    </Grid>
+          lang="latex"
+          dangerouslySetInnerHTML={{ __html: markdownIt.render(normalizeKatexDelimiters(currentBlog.content || '')) }}
+        ></div>
+      )}
+    </Paper>
+      {viewerSrc && <ImageViewer src={viewerSrc} alt="" onClose={() => setViewerSrc(null)} />}
+    </>
   )
 }

@@ -1,5 +1,6 @@
 import React from 'react'
-import { Box, Drawer } from '@mui/material'
+import { Box, Drawer, IconButton, Tooltip } from '@mui/material'
+import { Pause, MusicNote, Brightness4, Brightness7 } from '@mui/icons-material'
 import NavBar from './NavBar'
 
 interface LeftPanelProps {
@@ -11,6 +12,9 @@ interface LeftPanelProps {
   backgroundImageUrl: string
   isDarkMode: boolean
   widths: { left: string; middle: string; right: string }
+  toggleTheme: () => void
+  toggleMusicPlay: () => void
+  isMusicPlaying: boolean
 }
 
 const LeftPanel: React.FC<LeftPanelProps> = ({
@@ -22,6 +26,9 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
   backgroundImageUrl,
   isDarkMode,
   widths,
+  toggleTheme,
+  toggleMusicPlay,
+  isMusicPlaying,
 }) => {
   console.log('routes:', routes)
   // 移动端导航抽屉
@@ -42,14 +49,14 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
         }}
       >
         <Box
+          className="glass"
           style={{
             position: 'absolute',
             top: 0,
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.85)' : 'rgba(255, 255, 255, 0.95)',
-            backdropFilter: 'blur(5px)',
+            backdropFilter: 'blur(8px)',
           }}
         />
         <Box
@@ -59,9 +66,35 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
             padding: '20px',
             height: '100%',
             overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
           }}
         >
-          <NavBar routes={routes} />
+          <Box sx={{ flex: 1 }}>
+            <NavBar routes={routes} />
+          </Box>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 1,
+              pt: 2,
+              borderTop: 1,
+              borderColor: 'divider',
+            }}
+          >
+            <Tooltip title={isMusicPlaying ? '暂停音乐' : '播放音乐'}>
+              <IconButton onClick={toggleMusicPlay} size="small" sx={{ color: isMusicPlaying ? 'primary.main' : 'text.primary' }}>
+                {isMusicPlaying ? <Pause fontSize="small" /> : <MusicNote fontSize="small" />}
+              </IconButton>
+            </Tooltip>
+            <Tooltip title={isDarkMode ? '亮色模式' : '暗色模式'}>
+              <IconButton onClick={toggleTheme} size="small" sx={{ color: 'text.primary' }}>
+                {isDarkMode ? <Brightness7 fontSize="small" /> : <Brightness4 fontSize="small" />}
+              </IconButton>
+            </Tooltip>
+          </Box>
         </Box>
       </Drawer>
     )
@@ -78,7 +111,7 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
         width: widths.left,
         height: 'var(--app-height, 100dvh)',
         backgroundImage: backgroundImageUrl ? `url(${backgroundImageUrl})` : 'none',
-        backgroundSize: '800%',
+        backgroundSize: 'cover',
         backgroundPosition: 'left center',
         backgroundRepeat: 'no-repeat',
         position: 'relative',

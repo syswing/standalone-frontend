@@ -25,10 +25,10 @@ const StyledListItemButton = styled(ListItemButton)<{ component?: React.ElementT
       width: '100%',
       minHeight: '48px',
       padding: '12px 16px',
-      color:  isDarkMode? '#c9d1d9' : '#24292f',
+      color: '#24292f',
       ...matchedStyle,
       '&:hover': {
-        color:  isDarkMode? '#c9d1d9' : '#24292f',
+        color: '#24292f',
         backgroundColor: 'transparent',
         transform: 'translateX(4px)',
       },

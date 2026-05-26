@@ -80,7 +80,7 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
             justifyContent: 'space-between',
             px: 1.5,
             height: 48,
-            backgroundColor: theme.palette.background.paper,
+            backgroundColor: 'transparent',
             borderBottom: `1px solid ${theme.palette.divider}`,
             backdropFilter: 'blur(8px)',
           }}
