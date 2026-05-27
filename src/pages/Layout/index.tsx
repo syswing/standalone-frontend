@@ -50,7 +50,7 @@ export default function Layout() {
             dark: isDarkMode ? '#ec4899' : '#db2777',
           },
           background: {
-            default: isDarkMode ? '#0f172a' : '#f1f5f9',
+            default: isDarkMode ? '#0f172a' : '#fff',
             paper: isDarkMode ? '#1e293b' : '#ffffff',
           },
           divider: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
@@ -83,8 +83,10 @@ export default function Layout() {
   // 保存主题设置到 localStorage
   useEffect(() => {
     localStorage.setItem('theme', isDarkMode ? 'dark' : 'light')
-    // 更新 body 背景色
-    document.body.style.backgroundColor = isDarkMode ? '#0f172a' : '#f1f5f9'
+    // 更新 body 背景色和 Safari 主题色
+    const bgColor = isDarkMode ? '#0f172a' : '#ffffff'
+    document.body.style.backgroundColor = bgColor
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bgColor)
   }, [isDarkMode])
 
   // 切换主题 
@@ -132,15 +134,37 @@ export default function Layout() {
   const isMobile = size.width < 960
   const isDesktop = !isMobile && !isMiddleCollapsed
 
+  // 移动端：让 body/#root 自然滚动，使 iOS 地址栏能缩回
+  useEffect(() => {
+    if (isMobile) {
+      document.body.style.overflow = 'visible'
+      document.documentElement.style.overflow = 'visible'
+      const root = document.getElementById('root')
+      if (root) {
+        root.style.height = 'auto'
+        root.style.overflow = 'visible'
+      }
+      return () => {
+        document.body.style.overflow = ''
+        document.documentElement.style.overflow = ''
+        if (root) {
+          root.style.height = ''
+          root.style.overflow = ''
+        }
+      }
+    }
+  }, [isMobile])
+
   return (
     <ThemeProvider theme={theme}>
       <Box
         sx={{
           width: '100%',
-          height: 'var(--app-height, 100dvh)',
+          height: isMobile ? 'auto' : 'var(--app-height, 100dvh)',
+          minHeight: isMobile ? '100dvh' : undefined,
           backgroundColor: theme.palette.background.default,
           display: 'flex',
-          overflow: 'hidden',
+          overflow: isMobile ? 'visible' : 'hidden',
         }}
       >
         {/* 左侧面板 — flex: 1 填满剩余空间 */}

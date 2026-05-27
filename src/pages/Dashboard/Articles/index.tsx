@@ -138,6 +138,10 @@ const Articles = () => {
     )
   }
 
+  const getBlogDate = (blog: any) => {
+    return blog.create_time || blog.createdAt || blog.create_at || blog.date || blog.publish_time || blog.tables?.[0]?.rows?.[0]
+  }
+
   // Filter articles by search text and tags
   const filteredArticles = useMemo(() => {
     let list = blogList
@@ -157,7 +161,11 @@ const Articles = () => {
       })
     }
 
-    return list
+    return [...list].sort((a, b) => {
+      const dateA = new Date(getBlogDate(a))
+      const dateB = new Date(getBlogDate(b))
+      return dateB.getTime() - dateA.getTime()
+    })
   }, [blogList, searchText, selectedTags])
 
   const blogBgMap = useMemo(() => {
@@ -172,10 +180,6 @@ const Articles = () => {
     })
     return map
   }, [blogList])
-
-  const getBlogDate = (blog: any) => {
-    return blog.create_time || blog.createdAt || blog.create_at || blog.date || blog.publish_time || blog.tables?.[0]?.rows?.[0]
-  }
 
   const formatDate = (date: any) => {
     let dateStr = ''

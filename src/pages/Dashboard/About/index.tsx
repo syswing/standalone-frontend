@@ -3,9 +3,8 @@ import AvatarImg from '@/images/WechatIMG115.jpeg'
 import { useSelector, useDispatch } from 'react-redux'
 import Quote from '../../../components/Quote'
 import BounceAvatar from '../../../components/BounceAvatar'
-import { Card, Box, Typography, Stack, Divider, Chip, IconButton } from '@mui/material'
+import { Card, Box, Typography, Stack, Divider, Chip, IconButton, useMediaQuery, useTheme } from '@mui/material'
 import { Cake, School, Code, ArrowBackIosNew, ArrowForwardIos } from '@mui/icons-material'
-import { useTheme } from '@mui/material'
 import { setCurrentPic } from 'store/bingPic'
 
 const About = ({ bingPic }) => {
@@ -13,12 +12,14 @@ const About = ({ bingPic }) => {
   const parentTheme = useTheme()
   const isDarkMode = parentTheme.palette.mode === 'dark'
   const dispatch = useDispatch()
+  const isMobile = useMediaQuery(parentTheme.breakpoints.down('sm'))
   return (
     <div className="w-full">
       <Card
-        className="p-10 w-full"
+        className="w-full"
         sx={{
           background: 'transparent',
+          p: isMobile ? 2 : '40px',
         }}
       >
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center',color:'#fff' }}>
@@ -115,6 +116,7 @@ const About = ({ bingPic }) => {
           style={{
             color: 'white',
             textShadow: isDarkMode ? '1px 1px 2px rgba(0, 0, 0, 0.8)' : 'none',
+            marginTop: '30px',
             marginBottom: '20px',
             position: 'relative',
           }}
@@ -142,19 +144,15 @@ const About = ({ bingPic }) => {
               <ArrowBackIosNew fontSize="small" />
             </IconButton>
 
-            <Box sx={{ flex: 1, textAlign: 'center' }}>
+            <Box sx={{ flex: 1, textAlign: 'center', minWidth: 0 }}>
               <Typography
-                variant="h6"
-                style={{ marginBottom: '10px' }}
+                variant={isMobile ? 'body1' : 'h6'}
+                sx={{ fontWeight: isMobile ? 600 : 700, mb: '10px', wordBreak: 'break-word' }}
               >
                 {bingPic?.images?.[currentPic]?.title || ''}
               </Typography>
-              <Typography variant="body2">{bingPic?.images?.[currentPic]?.copyright || ''}</Typography>
-              <Typography variant="body2">图片素材来自于@bing</Typography>
-              <Typography
-                variant="caption"
-                sx={{ display: 'block', mt: 1, opacity: 0.8 }}
-              >
+              <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>{bingPic?.images?.[currentPic]?.copyright || ''}</Typography>
+              <Typography variant="caption" sx={{ display: 'block', mt: 1, opacity: 0.8 }}>
                 {currentPic + 1} / {bingPic?.images?.length || 0}
               </Typography>
             </Box>
