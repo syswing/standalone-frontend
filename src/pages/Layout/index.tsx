@@ -198,7 +198,7 @@ export default function Layout() {
             flex: isMiddleCollapsed ? '0 0 0px' : (isMobile ? 1 : '0 0 auto'),
             width: isDesktop ? '960px' : widths.middle,
             minWidth: 0,
-            overflow: isMiddleCollapsed ? 'hidden' : 'visible',
+            overflow: isMobile ? 'visible' : (isMiddleCollapsed ? 'hidden' : 'visible'),
           }}
         >
           <MiddlePanel

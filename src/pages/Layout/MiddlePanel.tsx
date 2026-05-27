@@ -33,6 +33,8 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
 
   // 移动端：body 滚动，固定毛玻璃背景，sticky 导航条
   if (isMobile) {
+    if (widths.middle === '0%') return null
+
     return (
       <>
         {/* 固定背景 + 毛玻璃遮罩 */}
