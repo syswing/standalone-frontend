@@ -1,10 +1,18 @@
-FROM nginx
+FROM node:20-alpine AS builder
 
-WORKDIR /root/standalone-frontend/
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm install
+
+COPY . .
+RUN npm run build
+
+FROM nginx:alpine
 
 COPY ./nginx.conf /etc/nginx/conf.d/default.conf
 
-COPY ./build/  /usr/share/nginx/html/
+COPY --from=builder /app/build/ /usr/share/nginx/html/
 
 RUN chmod -R 755 /usr/share/nginx/html/
 
