@@ -1,8 +1,10 @@
 import React from 'react'
-import { Box, Container, Grid, Card, IconButton, Button } from '@mui/material'
+import { Box, Container, Grid, Card, IconButton, Button, Tooltip } from '@mui/material'
 import { Outlet, Link, useLocation, matchPath } from 'react-router-dom'
 import MenuIcon from '@mui/icons-material/Menu'
 import TocIcon from '@mui/icons-material/Toc'
+import { Pause, MusicNote, Brightness4, Brightness7 } from '@mui/icons-material'
+import KeyboardTab from '@mui/icons-material/KeyboardTab'
 
 interface MiddlePanelProps {
   isMobile: boolean
@@ -14,6 +16,11 @@ interface MiddlePanelProps {
   theme: any
   routes: any[]
   backgroundImageUrl: string
+  toggleTheme: () => void
+  toggleMusicPlay: () => void
+  isMusicPlaying: boolean
+  isMiddleCollapsed: boolean
+  setIsMiddleCollapsed: (collapsed: boolean) => void
 }
 
 const MiddlePanel: React.FC<MiddlePanelProps> = ({
@@ -26,6 +33,11 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
   theme,
   routes,
   backgroundImageUrl,
+  toggleTheme,
+  toggleMusicPlay,
+  isMusicPlaying,
+  isMiddleCollapsed,
+  setIsMiddleCollapsed,
 }) => {
   const location = useLocation()
   const activeRoutes = routes.filter((r: any) => !r.isDeleted && r.isActive)
@@ -237,20 +249,74 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
                 padding: '24px',
               }}
             >
-              <Grid container spacing={1}>
-                <Grid item xs={12}>
-                  <Card
-                    style={{
-                      backgroundColor: 'transparent',
-                      boxShadow: 'none',
-                    }}
-                  >
-                    <Outlet />
-                  </Card>
-                </Grid>
-              </Grid>
+              <div>
+                <Outlet />
+              </div>
             </Container>
           )}
+        </Box>
+
+        {/* 桌面端底部控制栏 */}
+        <Box
+          sx={{
+            flexShrink: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1,
+            px: 2,
+            py: 1,
+            borderTop: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'}`,
+            backdropFilter: 'blur(12px)',
+          }}
+        >
+          <Tooltip title={isMusicPlaying ? '暂停音乐' : '播放音乐'} placement="top">
+            <IconButton
+              onClick={toggleMusicPlay}
+              size="small"
+              sx={{
+                color: isMusicPlaying ? 'primary.main' : 'text.primary',
+                transition: 'all 0.3s',
+                '&:hover': { transform: 'scale(1.15)' },
+              }}
+            >
+              {isMusicPlaying ? <Pause fontSize="small" /> : <MusicNote fontSize="small" />}
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title={isDarkMode ? '亮色模式' : '暗色模式'} placement="top">
+            <IconButton
+              onClick={toggleTheme}
+              size="small"
+              sx={{
+                color: 'text.primary',
+                transition: 'all 0.3s',
+                '&:hover': { transform: 'scale(1.15) rotate(180deg)' },
+              }}
+            >
+              {isDarkMode ? <Brightness7 fontSize="small" /> : <Brightness4 fontSize="small" />}
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title={isMiddleCollapsed ? '展开' : '折叠'} placement="top">
+            <IconButton
+              onClick={() => setIsMiddleCollapsed(!isMiddleCollapsed)}
+              size="small"
+              sx={{
+                color: 'text.primary',
+                transition: 'all 0.3s',
+                '&:hover': { transform: 'scale(1.15)' },
+              }}
+            >
+              <KeyboardTab
+                fontSize="small"
+                sx={{
+                  transform: isMiddleCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
+                  transition: 'transform 0.3s',
+                }}
+              />
+            </IconButton>
+          </Tooltip>
         </Box>
       </Box>
     </Box>

@@ -127,12 +127,17 @@ export default function Layout() {
       return { left: '0%', middle: '100%', right: '0%' }
     }
 
+    if (size.width < 1280) {
+      return { left: '0%', middle: '960px', right: '0%' }
+    }
+
     return { left: 'auto', middle: '960px', right: 'auto' }
   }
 
   const widths = getWidths()
   const isMobile = size.width < 960
-  const isDesktop = !isMobile && !isMiddleCollapsed
+  const isTablet = size.width >= 960 && size.width < 1280
+  const isDesktop = size.width >= 1280 && !isMiddleCollapsed
 
   // 移动端：让 body/#root 自然滚动，使 iOS 地址栏能缩回
   useEffect(() => {
@@ -164,6 +169,7 @@ export default function Layout() {
           minHeight: isMobile ? '100dvh' : undefined,
           backgroundColor: theme.palette.background.default,
           display: 'flex',
+          justifyContent: isTablet ? 'center' : 'flex-start',
           overflow: isMobile ? 'visible' : 'hidden',
         }}
       >
@@ -197,7 +203,6 @@ export default function Layout() {
           sx={{
             flex: isMiddleCollapsed ? '0 0 0px' : (isMobile ? 1 : '0 0 auto'),
             width: isDesktop ? '960px' : widths.middle,
-            minWidth: 0,
             overflow: isMobile ? 'visible' : (isMiddleCollapsed ? 'hidden' : 'visible'),
           }}
         >
@@ -211,16 +216,20 @@ export default function Layout() {
             theme={theme}
             routes={routes}
             backgroundImageUrl={backgroundImageUrl}
+            toggleTheme={toggleTheme}
+            toggleMusicPlay={toggleMusicPlay}
+            isMusicPlaying={isMusicPlaying}
+            isMiddleCollapsed={isMiddleCollapsed}
+            setIsMiddleCollapsed={setIsMiddleCollapsed}
           />
         </Box>
 
         {/* 右侧面板 — flex: 1 填满剩余空间 */}
         <Box
           sx={{
-            display: isMobile && !isMiddleCollapsed ? 'none' : 'flex',
+            display: (isMobile ) && !isMiddleCollapsed ? 'none' : 'flex',
             flex: isDesktop ? 1 : 'none',
             width: isDesktop ? 'auto' : widths.right,
-            minWidth: isDesktop ? 240 : 0,
           }}
         >
           <RightPanel
@@ -229,9 +238,6 @@ export default function Layout() {
             mobileTocOpen={mobileTocOpen}
             setMobileTocOpen={setMobileTocOpen}
             setIsMiddleCollapsed={setIsMiddleCollapsed}
-            toggleTheme={toggleTheme}
-            toggleMusicPlay={toggleMusicPlay}
-            isMusicPlaying={isMusicPlaying}
             isDarkMode={isDarkMode}
             currentBlog={currentBlog}
             bingPic={bingPic}
