@@ -30,11 +30,6 @@ export default ({ src, alt, onClose }: ImageViewerProps) => {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onClose, handleZoomIn, handleZoomOut, handleRotateRight])
 
-  useEffect(() => {
-    document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = '' }
-  }, [])
-
   return createPortal(
     <Box
       onClick={onClose}

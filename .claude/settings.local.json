@@ -3,7 +3,9 @@
     "allow": [
       "Bash(npx react-app-rewired *)",
       "Bash(pnpm build *)",
-      "Bash(npx tsc *)"
+      "Bash(npx tsc *)",
+      "Bash(git diff *)",
+      "Bash(git status *)"
     ]
   }
 }
