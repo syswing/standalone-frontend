@@ -458,7 +458,7 @@ const MusicPlayer: React.FC = () => {
           }}
         />
 
-        <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+        <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
           <Typography variant="h6">
             {searchText ? `搜索结果 (${filteredPlaylist.length})` : '播放列表'}
           </Typography>
