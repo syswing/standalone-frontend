@@ -1,14 +1,6 @@
 node_modules/
 .git/
 .cache/
-src/
-public/
-config/
-scripts/
 .env
 .env.*
 *.md
-*.json
-*.lock
-tailwind.config.js
-tsconfig.json
