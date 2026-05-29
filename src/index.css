@@ -19,7 +19,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
   /* iOS Safari 地址栏兼容 */
   height: -webkit-fill-available;
-  overflow: hidden;
   -webkit-overflow-scrolling: touch;
 }
 
