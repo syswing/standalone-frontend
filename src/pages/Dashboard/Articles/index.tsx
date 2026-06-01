@@ -444,11 +444,11 @@ const Articles = () => {
                     {/* 标签 */}
                     {blog.tag && (
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
-                        {(Array.isArray(blog.tag) ? blog.tag : [blog.tag]).map(
-                          (t: string) => (
+                        {String(blog.tag).split(',').filter(Boolean).map(
+                          (tagId: string) => (
                             <Chip
-                              key={t}
-                              label={t}
+                              key={tagId}
+                              label={tags[tagId]?.ch || tagId}
                               size="small"
                               variant="outlined"
                               sx={{ height: 20, fontSize: 11 }}
