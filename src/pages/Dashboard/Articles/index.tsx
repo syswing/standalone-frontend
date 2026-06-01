@@ -154,10 +154,15 @@ const Articles = () => {
     }
 
     if (selectedTags.length > 0) {
+      console.log(list)
+      const selectedTagIds = Object.values(tags)
+        .filter((t: any) => selectedTags.includes(t.ch) || selectedTags.includes(t.en))
+        .map((t: any) => String(t.id))
+
       list = list.filter((blog: any) => {
         if (!blog.tag) return false
-        const blogTags = Array.isArray(blog.tag) ? blog.tag : [blog.tag]
-        return selectedTags.some((t) => blogTags.includes(t))
+        const blogTags = String(blog.tag).split(',').filter(Boolean)
+        return selectedTagIds.some((id) => blogTags.includes(id))
       })
     }
 
@@ -322,7 +327,7 @@ const Articles = () => {
           </Box>
 
           {/* Tag Filter */}
-          {tags.length > 0 && (
+          {Object.keys(tags).length > 0 && (
             <Box
               sx={{
                 mb: 2,
@@ -338,12 +343,12 @@ const Articles = () => {
                 },
               }}
             >
-              {tags.map((tag: any) => {
-                const tagName = tag.name || tag.tag || tag
+              {Object.values(tags).map((tag: any) => {
+                const tagName = tag.ch || tag.en || tag.name || String(tag)
                 const isSelected = selectedTags.includes(tagName)
                 return (
                   <TagChip
-                    key={tagName}
+                    key={tag.id || tagName}
                     label={tagName}
                     selected={isSelected}
                     variant={isSelected ? 'filled' : 'outlined'}

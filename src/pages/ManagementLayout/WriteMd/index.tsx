@@ -70,6 +70,7 @@ export default () => {
           textRef={textRef}
           setMdContent={setMdContent}
           tag={tag}
+          id={id}
           onConfirm={async (articleTags) => {
             const res = (await action({
               path: id ? '/adventure/update' : '/adventure/add',
