@@ -510,9 +510,9 @@ const MusicPlayer: React.FC = () => {
                     <Box sx={{ flex: 1 }}>
                       <Typography variant="body2">{track.title}</Typography>
                     </Box>
-                    <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                    {/* <Typography variant="caption" sx={{ opacity: 0.7 }}>
                       {formatTime(track.duration)}
-                    </Typography>
+                    </Typography> */}
                   </PlaylistItem>
                   {index < currentPagePlaylist.length - 1 && <Divider />}
                 </React.Fragment>
