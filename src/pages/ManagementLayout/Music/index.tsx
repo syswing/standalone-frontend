@@ -133,7 +133,7 @@ const ManagementLayoutMusicIndex: React.FC = () => {
     setError(null)
     try {
       const result = await action({
-        path: '/Music/all',
+        path: '/Remote/all',
       })
 
       console.log('Music API Response:', result)

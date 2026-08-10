@@ -29,6 +29,8 @@ const Login = lazy(() => import('pages/Login'))
 const DstServer = lazy(() => import('pages/dstServer/dstServer'))
 const MusicManagement = lazy(() => import('pages/ManagementLayout/Music'))
 const MusicPlayer = lazy(() => import('pages/Layout/MusicPlayer'))
+const MovieList = lazy(() => import('pages/Layout/MovieList'))
+const MoviePlay = lazy(() => import('pages/Layout/MoviePlay'))
 const Calendar = lazy(() => import('components/Calendar'))
 const Danmu = lazy(() => import('../pages/ManagementLayout/Danmu'))
 const DanmuReport = lazy(() => import('../pages/ManagementLayout/DanmuReport'))
@@ -147,6 +149,14 @@ const routes = [
       {
         path: '/music',
         element: <LazyComponent component={MusicPlayer} />,
+      },
+      {
+        path: '/movie',
+        element: <LazyComponent component={MovieList} />,
+      },
+      {
+        path: '/movie/play',
+        element: <LazyComponent component={MoviePlay} />,
       },
       {
         index: true,

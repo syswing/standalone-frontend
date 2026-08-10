@@ -69,7 +69,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setIsPlaylistLoading(true)
       try {
         const result = await action({
-          path: '/Music/all',
+          path: '/Remote/all',
         })
 
         console.log('all music :', result)

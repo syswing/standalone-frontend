@@ -64,35 +64,40 @@ export default {
       data: {}
     }
   },
-  Music: {
+  Remote: {
+    movies:{
+      url:"/Remote/movies",
+      method:"GET",
+      data:{}
+    },
     flac:{
-      url: '/Music/flac',
+      url: '/Remote/flac',
       method: 'GET',
       data: {
         // filePath : '',
       },
     },
     mp3:{
-      url: '/Music/mp3',
+      url: '/Remote/mp3',
       method: 'GET',
       data: {
         // filePath : '',
       },
     },
     all:{
-      url: '/Music/all',
+      url: '/Remote/all',
       method: 'GET',
       data: {},
     },
     delete:{
-      url: '/Music/delete',
+      url: '/Remote/delete',
       method: 'DELETE',
       data: {
         // filePaths : [],
       },
     },
     upload:{
-      url: '/Music/upload',
+      url: '/Remote/upload',
       method: 'POST',
       headers: {
         'Content-Type':'multipart/form-data',
