@@ -9,7 +9,10 @@
       "Bash(git add *)",
       "Bash(git commit -m ' *)",
       "Bash(git checkout *)",
-      "Bash(docker info *)"
+      "Bash(docker info *)",
+      "Bash(node -e \"const a=require\\('ahooks'\\); console.log\\('useInViewport' in a, typeof a.useInViewport\\)\")",
+      "Bash(ls node_modules/intersection-observer)",
+      "Bash(node -e \"console.log\\(require\\('intersection-observer/package.json'\\).version\\)\")"
     ]
   }
 }

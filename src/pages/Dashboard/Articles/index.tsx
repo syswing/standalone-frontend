@@ -21,12 +21,15 @@ import dayjs from 'dayjs'
 import { styled } from '@mui/material/styles'
 import CommentList from './CommentList'
 import { debounce } from 'lodash'
+import LazyBackground from 'components/LazyBackground'
 
 const bgs = [
   require('images/bgs/test1.jpg'),
   require('images/bgs/th.jpeg'),
   require('images/bgs/th2.jpeg'),
 ]
+
+const PRELOAD_COUNT = 6
 
 const StyledCard = styled(Card)(({ theme }) => ({
   display: 'flex',
@@ -39,19 +42,6 @@ const StyledCard = styled(Card)(({ theme }) => ({
   },
   [theme.breakpoints.up('sm')]: {
     flexDirection: 'row',
-  },
-}))
-
-const StyledCardMedia = styled(Box)(({ theme }) => ({
-  width: '100%',
-  height: 180,
-  flexShrink: 0,
-  cursor: 'pointer',
-  backgroundSize: 'cover',
-  backgroundPosition: 'center',
-  [theme.breakpoints.up('sm')]: {
-    width: 240,
-    minWidth: 240,
   },
 }))
 
@@ -173,15 +163,21 @@ const Articles = () => {
     })
   }, [blogList, searchText, selectedTags])
 
-  const blogBgMap = useMemo(() => {
+  // 每篇文章的稳定图片 URL，按 blogList 缓存一次；列表重拉时才重新随机 fallback 图
+  const blogImgMap = useMemo(() => {
     const map = new Map<string, string>()
-    const getRandomBg = () => {
-      const randomIndex = Math.floor(Math.random() * bgs.length)
-      return bgs[randomIndex]
-    }
     blogList.forEach((blog: any) => {
       const key = blog.id ?? blog.name
-      if (key) map.set(key, getRandomBg())
+      if (key == null) return
+      let url: string
+      if (blog.main_pic_id) {
+        url = `/api/picture/getPicById?id=${blog.main_pic_id}`
+      } else if (blog.tables?.[2]?.rows?.[2]) {
+        url = `/api/picture/getPicById?id=${blog.tables[2].rows[2]}`
+      } else {
+        url = `https://t.alcy.cc/pc?r=${Math.random()}`
+      }
+      map.set(key, url)
     })
     return map
   }, [blogList])
@@ -203,18 +199,25 @@ const Articles = () => {
     return null
   }
 
-  const getBlogImage = (blog: any) => {
-    if (blog.main_pic_id) {
-      return `/api/picture/getPicById?id=${blog.main_pic_id}`
-    } else if (blog.tables) {
-      const picId = blog.tables?.[2]?.rows?.[2]
-      if (picId) {
-        return `/api/picture/getPicById?id=${picId}`
-      }
-    }
+  const getBlogImage = useCallback((blog: any) => {
     const key = blog.id ?? blog.name
-    return blogBgMap.get(key) ?? bgs[0]
-  }
+    return blogImgMap.get(key) ?? bgs[0]
+  }, [blogImgMap])
+
+  // 列表变化时预加载前几张，首屏与第一屏滚动区域立即显示；懒加载组件随后命中浏览器缓存
+  const preloadTopImages = useCallback(() => {
+    if (isLoading) return
+    filteredArticles.slice(0, PRELOAD_COUNT).forEach((blog: any) => {
+      const url = getBlogImage(blog)
+      if (!url) return
+      const img = new Image()
+      img.src = url
+    })
+  }, [filteredArticles, getBlogImage, isLoading])
+
+  useEffect(() => {
+    preloadTopImages()
+  }, [preloadTopImages])
 
   const getBlogDescription = (blog: any) => {
     if (blog.desc) return blog.desc
@@ -400,9 +403,19 @@ const Articles = () => {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2,marginBottom: 4 }}>
               {Array.from(filteredArticles).map((blog: any, index) => (
                 <StyledCard key={blog.id ?? blog.name ?? index}>
-                  <StyledCardMedia
-                    sx={{ backgroundImage: `url(${getBlogImage(blog)})` }}
+                  <LazyBackground
+                    src={getBlogImage(blog)}
                     onClick={() => navigate(`/articles/${blog.name}`)}
+                    sx={{
+                      width: '100%',
+                      height: 180,
+                      flexShrink: 0,
+                      cursor: 'pointer',
+                      [theme.breakpoints.up('sm')]: {
+                        width: 240,
+                        minWidth: 240,
+                      },
+                    }}
                   />
                   <StyledCardContent>
                     {/* 标题 */}
