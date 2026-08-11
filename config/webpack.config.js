@@ -137,9 +137,7 @@ module.exports = function (webpackEnv) {
                   [
                     'postcss-preset-env',
                     {
-                      autoprefixer: {
-                        flexbox: 'no-2009',
-                      },
+                      autoprefixer: false,
                       stage: 3,
                     },
                   ],
@@ -154,9 +152,7 @@ module.exports = function (webpackEnv) {
                   [
                     'postcss-preset-env',
                     {
-                      autoprefixer: {
-                        flexbox: 'no-2009',
-                      },
+                      autoprefixer: false,
                       stage: 3,
                     },
                   ],
