@@ -2,6 +2,7 @@ import React from 'react'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import MoviePlay from '../index'
+import Hls from 'hls.js'
 
 jest.mock('dplayer', () =>
   jest.fn().mockImplementation(() => ({
@@ -41,6 +42,8 @@ describe('MoviePlay', () => {
     expect(config.video.type).toBe('hls')
     expect(config.autoplay).toBe(true)
     expect(config.container).toBeInstanceOf(HTMLElement)
+    // dplayer 1.27 的 hls 类型读取全局 window.Hls，组件需先赋值才能解码 m3u8
+    expect((window as any).Hls).toBe(Hls)
   })
 
   test('卸载时销毁 DPlayer', () => {
