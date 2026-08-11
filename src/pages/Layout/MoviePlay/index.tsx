@@ -1,18 +1,38 @@
-import React from 'react'
-import { Box, Button, Typography } from '@mui/material'
+import React, { useEffect, useRef } from 'react'
+import { Box, Button, Typography, useTheme } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
+import DPlayer from 'dplayer'
+import Hls from 'hls.js'
 
 const isDev = process.env.NODE_ENV === 'development'
 
 export default function MoviePlay() {
+  const theme = useTheme()
   const location = useLocation()
   const navigate = useNavigate()
+  const containerRef = useRef<HTMLDivElement>(null)
   const movie = (location.state as any)?.movie
   // 播放接口为 /Remote/movies/stream：playUrl 开头的 remote 改为大写 Remote，并拼 /api 前缀
   const streamUrl = movie?.playUrl
     ? (isDev ? 'http://localhost:7777/api' : 'https://syswing.icu/api') +
       movie.playUrl.replace(/^\/remote\//, '/Remote/')
     : ''
+  const primaryColor = theme.palette.primary.main
+
+  useEffect(() => {
+    if (!streamUrl || !containerRef.current) return
+    // dplayer 1.27 的 hls 类型读取全局 window.Hls，需先赋值
+    ;(window as any).Hls = Hls
+    const dp = new DPlayer({
+      container: containerRef.current,
+      autoplay: true,
+      video: { url: streamUrl, type: 'hls' },
+      theme: primaryColor,
+    })
+    return () => {
+      dp.destroy()
+    }
+  }, [streamUrl, primaryColor])
 
   if (!movie || !streamUrl) {
     return (
@@ -47,11 +67,9 @@ export default function MoviePlay() {
         </Typography>
       </Box>
       <Box sx={{ width: '100%', bgcolor: '#000', borderRadius: 2, overflow: 'hidden' }}>
-        <video
-          controls
-          autoPlay
-          src={streamUrl}
-          style={{ width: '100%', maxHeight: '70vh', display: 'block' }}
+        <div
+          ref={containerRef}
+          style={{ width: '100%', aspectRatio: '16 / 9', maxHeight: '70vh' }}
         />
       </Box>
     </Box>
