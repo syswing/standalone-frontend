@@ -27,7 +27,12 @@
       "Bash(\"C:/Users/11029/Downloads/superpowers-6.1.1/superpowers-6.1.1/skills/subagent-driven-development/scripts/task-brief\" \"docs/superpowers/plans/2026-08-11-movieplay-dplayer.md\" 3)",
       "Bash(git check-ignore *)",
       "Bash(\"C:/Users/11029/Downloads/superpowers-6.1.1/superpowers-6.1.1/skills/subagent-driven-development/scripts/review-package\" 446535f HEAD)",
-      "Bash(git -C C:/Users/11029/Desktop/standalone-frontend check-ignore .superpowers/sdd/task-fix-report.md)"
+      "Bash(git -C C:/Users/11029/Desktop/standalone-frontend check-ignore .superpowers/sdd/task-fix-report.md)",
+      "Bash(find node_modules/.pnpm -maxdepth 1 -iname '*url-toolkit*')",
+      "Bash(find node_modules/.pnpm -maxdepth 1 -iname '*hls.js*')",
+      "Bash(curl *)",
+      "Bash(netstat -ano)",
+      "Bash(pnpm start *)"
     ]
   }
 }

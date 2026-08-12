@@ -14,7 +14,7 @@ jest.mock('dplayer', () =>
 
 import DPlayer from 'dplayer'
 
-const movie = { name: '测试电影', playUrl: '/remote/test/index.m3u8' }
+const movie = { name: '测试电影', playUrl: '/remote/movies/stream?filePath=test%5Coutput.m3u8' }
 
 const renderPlay = (state: any = { movie }) =>
   render(
@@ -38,7 +38,7 @@ describe('MoviePlay', () => {
     renderPlay()
     expect(screen.getByText('测试电影')).toBeInTheDocument()
     const config = (DPlayer as jest.Mock).mock.calls[0][0]
-    expect(config.video.url).toBe('https://syswing.icu/api/Remote/test/index.m3u8')
+    expect(config.video.url).toBe('https://syswing.icu/api/Remote/movies/stream?filePath=test%5Coutput.m3u8')
     expect(config.video.type).toBe('hls')
     expect(config.autoplay).toBe(true)
     expect(config.container).toBeInstanceOf(HTMLElement)

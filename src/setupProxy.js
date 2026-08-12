@@ -13,4 +13,12 @@ module.exports = function(app) {
 			}
     })
   );
+  // m3u8 播放列表里的分片 URL 是 /remote/...（不带 /api 前缀），需单独代理到后端
+  app.use(
+    '/remote',
+    createProxyMiddleware({
+      target: 'http://localhost:3000',
+      changeOrigin: true,
+    })
+  );
 };
