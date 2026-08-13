@@ -32,7 +32,9 @@
       "Bash(find node_modules/.pnpm -maxdepth 1 -iname '*hls.js*')",
       "Bash(curl *)",
       "Bash(netstat -ano)",
-      "Bash(pnpm start *)"
+      "Bash(pnpm start *)",
+      "Bash(C:/Users/11029/Downloads/superpowers-6.1.1/superpowers-6.1.1/skills/subagent-driven-development/scripts/review-package b0fc45b *)",
+      "Bash(C:/Users/11029/Downloads/superpowers-6.1.1/superpowers-6.1.1/skills/subagent-driven-development/scripts/review-package 0fd44a4 *)"
     ]
   }
 }
