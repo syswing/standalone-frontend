@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import MoviePlay from '../index'
-import Hls from 'hls.js'
+import { startHlsWithStartBuffer } from '../hlsStart'
 
 jest.mock('dplayer', () =>
   jest.fn().mockImplementation(() => ({
@@ -12,9 +12,14 @@ jest.mock('dplayer', () =>
   }))
 )
 
+jest.mock('../hlsStart', () => ({
+  startHlsWithStartBuffer: jest.fn(() => ({ hls: { destroy: jest.fn() }, cancel: jest.fn() })),
+}))
+
 import DPlayer from 'dplayer'
 
 const movie = { name: '测试电影', playUrl: '/remote/movies/stream?filePath=test%5Coutput.m3u8' }
+const STREAM_URL = 'https://syswing.icu/api/Remote/movies/stream?filePath=test%5Coutput.m3u8'
 
 const renderPlay = (state: any = { movie }) =>
   render(
@@ -32,25 +37,49 @@ describe('MoviePlay', () => {
       pause: jest.fn(),
     }))
     ;(DPlayer as jest.Mock).mockClear()
+    ;(startHlsWithStartBuffer as jest.Mock).mockImplementation(() => ({
+      hls: { destroy: jest.fn() },
+      cancel: jest.fn(),
+    }))
+    ;(startHlsWithStartBuffer as jest.Mock).mockClear()
   })
 
-  test('用 hls 类型创建 DPlayer 播放 streamUrl', () => {
+  test('用 customHls 类型创建 DPlayer，autoplay 关闭，等缓冲就绪后开播', () => {
     renderPlay()
     expect(screen.getByText('测试电影')).toBeInTheDocument()
     const config = (DPlayer as jest.Mock).mock.calls[0][0]
-    expect(config.video.url).toBe('https://syswing.icu/api/Remote/movies/stream?filePath=test%5Coutput.m3u8')
-    expect(config.video.type).toBe('hls')
-    expect(config.autoplay).toBe(true)
+    expect(config.video.url).toBe(STREAM_URL)
+    expect(config.video.type).toBe('customHls')
+    expect(config.autoplay).toBe(false)
+    expect(typeof config.video.customType.customHls).toBe('function')
     expect(config.container).toBeInstanceOf(HTMLElement)
-    // dplayer 1.27 的 hls 类型读取全局 window.Hls，组件需先赋值才能解码 m3u8
-    expect((window as any).Hls).toBe(Hls)
   })
 
-  test('卸载时销毁 DPlayer', () => {
+  test('customType 回调用 streamUrl 初始化 hls，onReady 触发播放', () => {
+    renderPlay()
+    const config = (DPlayer as jest.Mock).mock.calls[0][0]
+    const player = { play: jest.fn() }
+    const video = document.createElement('video')
+    config.video.customType.customHls(video, player)
+
+    expect(startHlsWithStartBuffer).toHaveBeenCalledTimes(1)
+    const args = (startHlsWithStartBuffer as jest.Mock).mock.calls[0][0]
+    expect(args.url).toBe(STREAM_URL)
+    expect(args.video).toBe(video)
+    args.onReady()
+    expect(player.play).toHaveBeenCalledTimes(1)
+  })
+
+  test('卸载时先 cancel 并销毁 hls，再销毁 DPlayer', () => {
     const { unmount } = renderPlay()
-    const instance = (DPlayer as jest.Mock).mock.results[0].value
+    const config = (DPlayer as jest.Mock).mock.calls[0][0]
+    config.video.customType.customHls(document.createElement('video'), { play: jest.fn() })
+    const session = (startHlsWithStartBuffer as jest.Mock).mock.results[0].value
+    const dp = (DPlayer as jest.Mock).mock.results[0].value
     unmount()
-    expect(instance.destroy).toHaveBeenCalledTimes(1)
+    expect(session.cancel).toHaveBeenCalledTimes(1)
+    expect(session.hls.destroy).toHaveBeenCalledTimes(1)
+    expect(dp.destroy).toHaveBeenCalledTimes(1)
   })
 
   test('无 movie 时展示空态且不创建播放器', () => {

@@ -2,6 +2,7 @@ declare module 'dplayer' {
   interface DPlayerVideo {
     url: string
     type?: string
+    customType?: Record<string, (video: HTMLVideoElement, player: DPlayer) => void>
   }
 
   interface DPlayerOptions {

@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import { Box, Button, Typography, useTheme } from '@mui/material'
 import { useLocation, useNavigate } from 'react-router-dom'
 import DPlayer from 'dplayer'
-import Hls from 'hls.js'
+import { startHlsWithStartBuffer } from './hlsStart'
 
 const isDev = process.env.NODE_ENV === 'development'
 
@@ -21,15 +21,29 @@ export default function MoviePlay() {
 
   useEffect(() => {
     if (!streamUrl || !containerRef.current) return
-    // dplayer 1.27 的 hls 类型读取全局 window.Hls，需先赋值
-    ;(window as any).Hls = Hls
+    // 先用 hls.js 缓冲 2 个 main 分片再开播，避免启动卡顿
+    let session: ReturnType<typeof startHlsWithStartBuffer> | null = null
     const dp = new DPlayer({
       container: containerRef.current,
-      autoplay: true,
-      video: { url: streamUrl, type: 'hls' },
+      autoplay: false,
+      video: {
+        url: streamUrl,
+        type: 'customHls',
+        customType: {
+          customHls: (video, player) => {
+            session = startHlsWithStartBuffer({
+              url: streamUrl,
+              video,
+              onReady: () => player.play(),
+            })
+          },
+        },
+      },
       theme: primaryColor,
     })
     return () => {
+      session?.cancel()
+      session?.hls.destroy()
       dp.destroy()
     }
   }, [streamUrl, primaryColor])
