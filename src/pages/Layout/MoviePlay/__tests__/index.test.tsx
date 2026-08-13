@@ -80,6 +80,12 @@ describe('MoviePlay', () => {
     expect(session.cancel).toHaveBeenCalledTimes(1)
     expect(session.hls.destroy).toHaveBeenCalledTimes(1)
     expect(dp.destroy).toHaveBeenCalledTimes(1)
+    expect(session.cancel.mock.invocationCallOrder[0]).toBeLessThan(
+      session.hls.destroy.mock.invocationCallOrder[0]
+    )
+    expect(session.hls.destroy.mock.invocationCallOrder[0]).toBeLessThan(
+      dp.destroy.mock.invocationCallOrder[0]
+    )
   })
 
   test('无 movie 时展示空态且不创建播放器', () => {

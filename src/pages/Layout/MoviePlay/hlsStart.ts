@@ -22,6 +22,7 @@ export function startHlsWithStartBuffer({
   const fire = () => {
     if (fired) return
     fired = true
+    window.clearTimeout(timer)
     onReady()
   }
   const timer = window.setTimeout(fire, timeoutMs)

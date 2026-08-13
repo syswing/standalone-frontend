@@ -60,4 +60,19 @@ describe('startHlsWithStartBuffer', () => {
     jest.advanceTimersByTime(10000)
     expect(onReady).not.toHaveBeenCalled()
   })
+
+  test('已缓冲满 2 分片后，超时不再重复触发 onReady', () => {
+    jest.useFakeTimers()
+    const video = document.createElement('video')
+    const onReady = jest.fn()
+    const { hls } = startHlsWithStartBuffer({ url: 'movie.m3u8', video, onReady })
+    const handle = fragBufferedHandler(hls)
+
+    handle({}, { frag: { type: 'main' } })
+    handle({}, { frag: { type: 'main' } })
+    expect(onReady).toHaveBeenCalledTimes(1)
+
+    jest.advanceTimersByTime(10000)
+    expect(onReady).toHaveBeenCalledTimes(1)
+  })
 })
