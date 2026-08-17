@@ -1,0 +1,83 @@
+import {
+  DEFAULT_BAR_COUNT,
+  downsampleFrequency,
+  smoothBars,
+  barsToUint8,
+  getOrCreateAnalyser,
+  readSpectrum,
+} from '../audio'
+
+describe('downsampleFrequency', () => {
+  test('log 分组把 256 bins 降采样为 4 条，边界正确（bar0=[0,16) 含 255）', () => {
+    const data = new Uint8Array(256)
+    data.fill(255, 0, 16)
+    const bars = downsampleFrequency(data, 4)
+    expect(bars[0]).toBeCloseTo(1, 5)
+    expect(bars[1]).toBe(0)
+    expect(bars[2]).toBe(0)
+    expect(bars[3]).toBe(0)
+  })
+
+  test('全 255 时所有条 = 1', () => {
+    const bars = downsampleFrequency(new Uint8Array(256).fill(255), 4)
+    expect(Array.from(bars)).toEqual([1, 1, 1, 1])
+  })
+})
+
+describe('smoothBars', () => {
+  test('上升即时，回落按 decay 衰减', () => {
+    const up = smoothBars(new Float32Array([0.5, 0, 0]), new Float32Array(3), 0.9)
+    expect(Array.from(up)).toEqual([0.5, 0, 0])
+
+    const down = smoothBars(new Float32Array(3), up, 0.9)
+    expect(down[0]).toBeCloseTo(0.45, 5)
+  })
+})
+
+describe('barsToUint8', () => {
+  test('0..1 映射到 0..255 并夹取', () => {
+    const out = barsToUint8(new Float32Array([0, 0.5, 1, 2]))
+    expect(Array.from(out)).toEqual([0, 128, 255, 255])
+  })
+})
+
+describe('getOrCreateAnalyser / readSpectrum', () => {
+  const orig = (window as any).AudioContext
+
+  class MockAudioCtx {
+    destination = {}
+    createMediaElementSource = jest.fn(() => ({ connect: jest.fn() }))
+    createAnalyser = jest.fn(() => ({
+      fftSize: 512,
+      frequencyBinCount: 256,
+      connect: jest.fn(),
+      getByteFrequencyData: jest.fn((arr: Uint8Array) => arr.fill(255)),
+    }))
+  }
+
+  afterEach(() => {
+    if (orig === undefined) delete (window as any).AudioContext
+    else (window as any).AudioContext = orig
+  })
+
+  test('创建 analyser（fftSize 1024）并按元素缓存；同元素二次调用复用', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    const a = getOrCreateAnalyser(audio)!
+    expect(a.analyser.fftSize).toBe(1024)
+    expect(getOrCreateAnalyser(audio)).toBe(a)
+  })
+
+  test('readSpectrum 返回归一化条高（长度 = DEFAULT_BAR_COUNT）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const bars = readSpectrum(state)
+    expect(bars).toHaveLength(DEFAULT_BAR_COUNT)
+    expect(bars[0]).toBeCloseTo(1, 5)
+  })
+
+  test('无 AudioContext 时返回 null', () => {
+    ;(window as any).AudioContext = undefined
+    expect(getOrCreateAnalyser(document.createElement('audio'))).toBeNull()
+  })
+})
