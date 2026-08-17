@@ -5,6 +5,7 @@ import spectrumVS from '../shaders/spectrum.vs'
 import spectrumPS from '../shaders/spectrum.ps'
 import {
   DEFAULT_BAR_COUNT,
+  SMOOTH_DECAY,
   getOrCreateAnalyser,
   readSpectrum,
   smoothBars,
@@ -115,7 +116,7 @@ const MusicBackground: React.FC = () => {
       rafId = requestAnimationFrame(draw)
 
       const target = readSpectrum(analyserState)
-      bars = smoothBars(target, bars, 0.9)
+      bars = smoothBars(target, bars, SMOOTH_DECAY)
 
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, spectrumTex)

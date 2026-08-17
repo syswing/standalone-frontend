@@ -45,6 +45,8 @@ describe('getOrCreateAnalyser / readSpectrum', () => {
   const orig = (window as any).AudioContext
 
   class MockAudioCtx {
+    state = 'suspended'
+    resume = jest.fn(() => Promise.resolve())
     destination = {}
     createMediaElementSource = jest.fn(() => ({ connect: jest.fn() }))
     createAnalyser = jest.fn(() => ({
@@ -78,6 +80,28 @@ describe('getOrCreateAnalyser / readSpectrum', () => {
 
   test('无 AudioContext 时返回 null', () => {
     ;(window as any).AudioContext = undefined
+    expect(getOrCreateAnalyser(document.createElement('audio'))).toBeNull()
+  })
+
+  test('suspended context 在首次 play 时 resume 一次（{ once: true } 不重复触发）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    const state = getOrCreateAnalyser(audio)!
+    const resume = (state.ctx as any).resume
+
+    audio.dispatchEvent(new Event('play'))
+    expect(resume).toHaveBeenCalledTimes(1)
+
+    audio.dispatchEvent(new Event('play'))
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+
+  test('new Ctor() 抛错时返回 null 而不向上抛', () => {
+    ;(window as any).AudioContext = class Throwing {
+      constructor() {
+        throw new Error('boom')
+      }
+    }
     expect(getOrCreateAnalyser(document.createElement('audio'))).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 export const DEFAULT_BAR_COUNT = 48
 export const SMOOTH_DECAY = 0.9
 
-// 对数分组：低频桶更密（bass 细节多），高频桶更宽。
+// 二次分组：低频桶更密（bass 细节多），高频桶更宽。
 export function downsampleFrequency(
   data: Uint8Array,
   barCount: number = DEFAULT_BAR_COUNT,
@@ -57,20 +57,30 @@ export function getOrCreateAnalyser(audio: HTMLAudioElement): AnalyserState | nu
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!Ctor) return null
 
-  const ctx = new Ctor()
-  const source = ctx.createMediaElementSource(audio)
-  const analyser = ctx.createAnalyser()
-  analyser.fftSize = 1024
-  source.connect(analyser)
-  analyser.connect(ctx.destination)
+  try {
+    const ctx = new Ctor()
+    const source = ctx.createMediaElementSource(audio)
+    const analyser = ctx.createAnalyser()
+    analyser.fftSize = 1024
+    source.connect(analyser)
+    analyser.connect(ctx.destination)
 
-  const state: AnalyserState = {
-    ctx,
-    analyser,
-    data: new Uint8Array(analyser.frequencyBinCount),
+    // Chrome 自动播放策略下，无用户手势创建的 AudioContext 处于 suspended；
+    // 媒体元素输出被路由到该 context，suspended 会静音，首次 play 时恢复。
+    audio.addEventListener('play', () => {
+      if (ctx.state === 'suspended') ctx.resume()
+    }, { once: true })
+
+    const state: AnalyserState = {
+      ctx,
+      analyser,
+      data: new Uint8Array(analyser.frequencyBinCount),
+    }
+    analyserCache.set(audio, state)
+    return state
+  } catch {
+    return null
   }
-  analyserCache.set(audio, state)
-  return state
 }
 
 export function readSpectrum(state: AnalyserState): Float32Array {
