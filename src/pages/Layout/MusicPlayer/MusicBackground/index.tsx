@@ -145,12 +145,13 @@ const MusicBackground: React.FC = () => {
       component="canvas"
       ref={canvasRef}
       sx={{
-        position: 'absolute',
+        position: 'fixed',
         left: 0,
         right: 0,
         bottom: 0,
+        width: '100%',
         height: 200,
-        zIndex: 0,
+        zIndex: 1,
         pointerEvents: 'none',
       }}
     />

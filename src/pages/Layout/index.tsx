@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Box, ThemeProvider, createTheme } from '@mui/material'
 import { useDispatch, useSelector } from 'react-redux'
+import { useLocation } from 'react-router-dom'
 import { fetchRoutes } from '../../hooks/useApi'
 import useWindowSize from 'hooks/useWindowSize'
 import LeftPanel from './LeftPanel'
 import MiddlePanel from './MiddlePanel'
 import RightPanel from './RightPanel'
+import MusicBackground from './MusicPlayer/MusicBackground'
 import { useAudio } from 'contexts/AudioContext'
 
 export default function Layout() {
@@ -32,6 +34,9 @@ export default function Layout() {
 
   // 使用 AudioContext
   const { audioRef, isMusicPlaying } = useAudio()
+
+  const location = useLocation()
+  const showMusicBackground = location.pathname.startsWith('/music')
 
   // 创建主题
   const theme = useMemo(
@@ -173,6 +178,8 @@ export default function Layout() {
           overflow: isMobile ? 'visible' : 'hidden',
         }}
       >
+        {/* 随音乐跳动的频谱背景：固定在屏幕底部、横向铺满 */}
+        {showMusicBackground && <MusicBackground />}
         {/* 左侧面板 — flex: 1 填满剩余空间 */}
         <Box
           sx={{

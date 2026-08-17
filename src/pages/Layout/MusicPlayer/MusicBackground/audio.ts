@@ -1,4 +1,4 @@
-export const DEFAULT_BAR_COUNT = 48
+export const DEFAULT_BAR_COUNT = 64
 export const SMOOTH_DECAY = 0.9
 
 // 二次分组：低频桶更密（bass 细节多），高频桶更宽。

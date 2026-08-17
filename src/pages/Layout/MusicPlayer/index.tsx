@@ -34,7 +34,6 @@ import {
   Search as SearchIcon,
 } from '@mui/icons-material'
 import { useAudio } from 'contexts/AudioContext'
-import MusicBackground from './MusicBackground'
 
 interface Track {
   id: number
@@ -331,9 +330,6 @@ const MusicPlayer: React.FC = () => {
 
   return (
     <PlayerContainer>
-      {/* 随音乐跳动的彩虹流光背景 */}
-      <MusicBackground />
-
       {/* 内容层：置于背景之上 */}
       <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
       {/* 上半部分：封面 + 控制 */}

@@ -21,14 +21,20 @@ void main()
     if ( vUv.y > barHeight ) discard;
 
     // 呼吸彩虹（源自 rainbow.ps 第86行）：(0.8 + sin(t + x + vec3(0,2,4))) * 0.7
-    vec3 breath = ( 0.8 + sin( uTime + vec3( barIdx, barIdx + 2.0, barIdx + 4.0 ) ) ) * 0.7;
+    // 色彩循环节奏：COLOR_CYCLE_SPEED 越小，时间上循环越慢（颜色停留越久，1.0 = 每 ~6.3 秒一轮）；
+    // COLOR_SPREAD 越小，条带间色相渐变越宽（彩虹铺得更开、横向重复更少）。
+    const float COLOR_CYCLE_SPEED = 0.66;
+    const float COLOR_SPREAD = 0.45;
+    vec3 breath = ( 0.8 + sin( uTime * COLOR_CYCLE_SPEED + vec3( barIdx * COLOR_SPREAD, barIdx * COLOR_SPREAD + 2.0, barIdx * COLOR_SPREAD + 4.0 ) ) ) * 0.7;
 
-    // 亮度随条高增强；顶部加高光、底部渐变
+    // 亮度随条高增强；色域增强：提高饱和度让彩虹更鲜艳（拉大通道差异、压暗公共灰分量）
     float h = vUv.y / max( barHeight, 0.001 );
-    vec3 col = breath * ( 0.5 + 0.5 * barHeight );
-    col += vec3( smoothstep( 0.85, 1.0, h ) * 0.6 );
+    vec3 col = breath * ( 0.6 + 0.6 * barHeight );
+    float luma = dot( col, vec3( 0.299, 0.587, 0.114 ) );
+    col = clamp( luma + ( col - luma ) * 1.8, 0.0, 1.0 );
+    col += vec3( smoothstep( 0.33, 1.0, h ) * 0.4 );
 
-    float alpha = smoothstep( 0.0, 0.1, h ) * 0.35;
+    float alpha = smoothstep( 0.0, 0.1, h ) * 0.7;
 
     gl_FragColor = vec4( col, alpha );
 }
