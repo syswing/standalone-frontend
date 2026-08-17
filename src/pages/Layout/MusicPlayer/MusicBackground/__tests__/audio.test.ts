@@ -51,7 +51,7 @@ describe('getOrCreateAnalyser / readSpectrum', () => {
     createMediaElementSource = jest.fn(() => ({ connect: jest.fn() }))
     createAnalyser = jest.fn(() => ({
       fftSize: 512,
-      frequencyBinCount: 256,
+      frequencyBinCount: 512,
       connect: jest.fn(),
       getByteFrequencyData: jest.fn((arr: Uint8Array) => arr.fill(255)),
     }))
@@ -93,6 +93,37 @@ describe('getOrCreateAnalyser / readSpectrum', () => {
     expect(resume).toHaveBeenCalledTimes(1)
 
     audio.dispatchEvent(new Event('play'))
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+
+  test('running context 在 play 时不 resume（state 守卫）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    const state = getOrCreateAnalyser(audio)!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'running'
+
+    audio.dispatchEvent(new Event('play'))
+    expect(resume).not.toHaveBeenCalled()
+  })
+
+  test('进入页面时音乐已在播放：下一个用户手势恢复 suspended context（一次性）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    Object.defineProperty(audio, 'paused', { configurable: true, value: false })
+    Object.defineProperty(audio, 'currentTime', { configurable: true, value: 5 })
+
+    const state = getOrCreateAnalyser(audio)!
+    const resume = (state.ctx as any).resume
+
+    // 尚未发生手势，不恢复
+    expect(resume).not.toHaveBeenCalled()
+
+    document.dispatchEvent(new Event('click'))
+    expect(resume).toHaveBeenCalledTimes(1)
+
+    // 监听器自移除，第二次手势不再触发
+    document.dispatchEvent(new Event('click'))
     expect(resume).toHaveBeenCalledTimes(1)
   })
 
