@@ -424,6 +424,11 @@ module.exports = function (webpackEnv) {
                 and: [/\.(ts|tsx|js|jsx|md|mdx)$/],
               },
             },
+            // Raw GLSL shader sources (spectrum.vs / spectrum.ps)
+            {
+              test: /\.(vs|ps|vert|frag|glsl)$/,
+              type: 'asset/source',
+            },
             // Process application JS with Babel.
             // The preset includes JSX, Flow, TypeScript, and some ESnext features.
             {

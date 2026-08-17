@@ -1,0 +1,34 @@
+#if defined( GL_ES )
+precision mediump float;
+#endif
+
+uniform float uTime;
+uniform float uBarCount;
+uniform sampler2D uSpectrum;
+
+varying vec2 vUv;
+
+void main()
+{
+    float x = vUv.x * uBarCount;
+    float barIdx = floor( x );
+    float inBar = fract( x );
+
+    // 横向留缝
+    if ( inBar > 0.78 ) discard;
+
+    float barHeight = texture2D( uSpectrum, vec2( ( barIdx + 0.5 ) / uBarCount, 0.5 ) ).r;
+    if ( vUv.y > barHeight ) discard;
+
+    // 呼吸彩虹（源自 rainbow.ps 第86行）：(0.8 + sin(t + x + vec3(0,2,4))) * 0.7
+    vec3 breath = ( 0.8 + sin( uTime + vec3( barIdx, barIdx + 2.0, barIdx + 4.0 ) ) ) * 0.7;
+
+    // 亮度随条高增强；顶部加高光、底部渐变
+    float h = vUv.y / max( barHeight, 0.001 );
+    vec3 col = breath * ( 0.5 + 0.5 * barHeight );
+    col += vec3( smoothstep( 0.85, 1.0, h ) * 0.6 );
+
+    float alpha = smoothstep( 0.0, 0.1, h ) * 0.35;
+
+    gl_FragColor = vec4( col, alpha );
+}
