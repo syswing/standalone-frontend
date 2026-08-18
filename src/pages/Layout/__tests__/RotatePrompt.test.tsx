@@ -36,6 +36,9 @@ describe('RotatePrompt', () => {
 
     expect(screen.getByTestId('rotate-prompt')).toBeInTheDocument()
     expect(screen.getByText('请将手机旋转至竖屏')).toBeInTheDocument()
+    expect(screen.getByTestId('rotate-prompt')).toHaveAttribute('role', 'alert')
+    expect(screen.getByText('竖屏浏览体验更佳')).toBeInTheDocument()
+    expect(window.matchMedia).toHaveBeenCalledWith(QUERY)
   })
 
   test('桌面 / 非横屏时不显示', () => {
