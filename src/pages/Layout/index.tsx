@@ -9,6 +9,7 @@ import MiddlePanel from './MiddlePanel'
 import RightPanel from './RightPanel'
 import MusicBackground from './MusicPlayer/MusicBackground'
 import { useAudio } from 'contexts/AudioContext'
+import RotatePrompt from './RotatePrompt'
 
 export default function Layout() {
   const dispatch = useDispatch()
@@ -255,6 +256,7 @@ export default function Layout() {
           />
         </Box>
       </Box>
+      <RotatePrompt />
     </ThemeProvider>
   )
 }
