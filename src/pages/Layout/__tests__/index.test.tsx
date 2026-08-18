@@ -1,0 +1,80 @@
+import React from 'react'
+import { render, screen } from '@testing-library/react'
+import Layout from '../index'
+
+let mockWidth: number | undefined = 390
+let mockCoarsePointer = false
+
+window.matchMedia = jest.fn()
+
+jest.mock('hooks/useWindowSize', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 844 }),
+}), { virtual: true })
+
+jest.mock('react-redux', () => ({
+  useDispatch: () => jest.fn(),
+  useSelector: (selector: (state: unknown) => unknown) =>
+    selector({
+      routesReducer: { routes: [] },
+      currentBlogReducer: { currentBlog: {} },
+      bingPicSliceReducer: { bingPic: null, current: 0, bingUrl: '' },
+    }),
+}))
+
+jest.mock('react-router-dom', () => ({
+  useLocation: () => ({ pathname: '/music' }),
+}))
+
+jest.mock('../../../hooks/useApi', () => ({ fetchRoutes: jest.fn() }))
+jest.mock('contexts/AudioContext', () => ({
+  useAudio: () => ({
+    audioRef: { current: null },
+    isMusicPlaying: false,
+  }),
+}), { virtual: true })
+
+jest.mock('../LeftPanel', () => () => null)
+jest.mock('../MiddlePanel', () => () => null)
+jest.mock('../RightPanel', () => () => null)
+jest.mock('../MusicPlayer/MusicBackground', () => () => <div data-testid="music-spectrum" />)
+
+describe('Layout music spectrum', () => {
+  beforeEach(() => {
+    ;(window.matchMedia as jest.Mock).mockImplementation(() => ({
+      matches: mockCoarsePointer,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    }))
+  })
+
+  test('视口宽度尚未确定时不挂载频谱', () => {
+    mockWidth = undefined
+    render(<Layout />)
+
+    expect(screen.queryByTestId('music-spectrum')).not.toBeInTheDocument()
+  })
+
+  test('手机端音乐页不挂载频谱', () => {
+    mockWidth = 390
+    render(<Layout />)
+
+    expect(screen.queryByTestId('music-spectrum')).not.toBeInTheDocument()
+  })
+
+  test('宽视口触摸设备不挂载频谱', () => {
+    mockWidth = 1024
+    mockCoarsePointer = true
+    render(<Layout />)
+
+    expect(screen.queryByTestId('music-spectrum')).not.toBeInTheDocument()
+  })
+
+  test('桌面端音乐页继续挂载频谱', () => {
+    mockWidth = 1280
+    mockCoarsePointer = false
+    render(<Layout />)
+
+    expect(screen.getByTestId('music-spectrum')).toBeInTheDocument()
+  })
+})

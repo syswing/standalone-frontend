@@ -60,7 +60,9 @@
       "Bash(tasklist)",
       "Bash(xargs -I{} grep -o \"attribute vec2 aPos.\\\\{0,80\\\\}\" {})",
       "Bash(\"C:\\\\Users\\\\11029\\\\Downloads\\\\superpowers-6.1.1\\\\superpowers-6.1.1\\\\skills\\\\subagent-driven-development\\\\scripts\\\\review-package\" 7216c16 HEAD)",
-      "Bash(\"C:\\\\Users\\\\11029\\\\Downloads\\\\superpowers-6.1.1\\\\superpowers-6.1.1\\\\skills\\\\subagent-driven-development\\\\scripts\\\\review-package\" 2a79f05 HEAD)"
+      "Bash(\"C:\\\\Users\\\\11029\\\\Downloads\\\\superpowers-6.1.1\\\\superpowers-6.1.1\\\\skills\\\\subagent-driven-development\\\\scripts\\\\review-package\" 2a79f05 HEAD)",
+      "WebSearch",
+      "WebFetch(domain:bugs.webkit.org)"
     ]
   }
 }
