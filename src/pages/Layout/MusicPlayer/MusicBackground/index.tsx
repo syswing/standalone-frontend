@@ -10,6 +10,8 @@ import {
   readSpectrum,
   smoothBars,
   barsToUint8,
+  syncCompanion,
+  retryCompanion,
 } from './audio'
 
 const BAR_COUNT = DEFAULT_BAR_COUNT
@@ -51,11 +53,20 @@ const MusicBackground: React.FC = () => {
     const audio = audioRef.current
     if (!canvas || !audio) return
 
+    // 伴播元素只向 analyser 供数（gain(0) 静音，不可听）。主元素保持直连扬声器，
+    // iOS 锁屏/后台仍能出声；伴播元素锁屏被挂起静音也无妨——我们只需要它的频谱数据。
+    const companion = document.createElement('audio')
+    companion.preload = 'auto'
+    if (audio.src) {
+      companion.src = audio.src
+      companion.currentTime = audio.currentTime
+    }
+
     const gl = (canvas.getContext('webgl') ||
       canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null
     if (!gl) return
 
-    const analyserState = getOrCreateAnalyser(audio)
+    const analyserState = getOrCreateAnalyser(companion)
     if (!analyserState) return
 
     let disposed = false
@@ -106,6 +117,19 @@ const MusicBackground: React.FC = () => {
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
 
+    // 主元素状态驱动伴播元素：播放/暂停/跳转/结束即时同步。
+    const sync = () => syncCompanion(audio, companion)
+    audio.addEventListener('play', sync)
+    audio.addEventListener('pause', sync)
+    audio.addEventListener('seeked', sync)
+    audio.addEventListener('ended', sync)
+
+    // iOS 自动播放策略：非手势触发的 play() 会被拒。在下一个用户手势内清除
+    // "被拦截"标记并补播一次（同一手势内 getOrCreateAnalyser 也会 resume ctx）。
+    const onGesture = () => retryCompanion(audio, companion)
+    document.addEventListener('pointerdown', onGesture)
+    document.addEventListener('click', onGesture)
+
     // RAF 动画循环
     let bars = new Float32Array(BAR_COUNT)
     const start = performance.now()
@@ -115,6 +139,7 @@ const MusicBackground: React.FC = () => {
       if (disposed) return
       rafId = requestAnimationFrame(draw)
 
+      syncCompanion(audio, companion)
       const target = readSpectrum(analyserState)
       bars = smoothBars(target, bars, SMOOTH_DECAY)
 
@@ -134,6 +159,15 @@ const MusicBackground: React.FC = () => {
       disposed = true
       cancelAnimationFrame(rafId)
       ro.disconnect()
+      audio.removeEventListener('play', sync)
+      audio.removeEventListener('pause', sync)
+      audio.removeEventListener('seeked', sync)
+      audio.removeEventListener('ended', sync)
+      document.removeEventListener('pointerdown', onGesture)
+      document.removeEventListener('click', onGesture)
+      companion.pause()
+      companion.removeAttribute('src')
+      companion.load()
       gl.deleteTexture(spectrumTex)
       gl.deleteBuffer(quadBuffer)
       gl.deleteProgram(prog)

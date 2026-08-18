@@ -48,26 +48,28 @@ describe('Layout music spectrum', () => {
     }))
   })
 
-  test('视口宽度尚未确定时不挂载频谱', () => {
+  // 伴播元素方案下，频谱不再路由主音频元素，iOS/移动端挂载也不会破坏锁屏出声，
+  // 因此音乐页在任意视口/设备类型下都应挂载频谱。
+  test('视口宽度尚未确定时挂载频谱', () => {
     mockWidth = undefined
     render(<Layout />)
 
-    expect(screen.queryByTestId('music-spectrum')).not.toBeInTheDocument()
+    expect(screen.getByTestId('music-spectrum')).toBeInTheDocument()
   })
 
-  test('手机端音乐页不挂载频谱', () => {
+  test('手机端音乐页挂载频谱', () => {
     mockWidth = 390
     render(<Layout />)
 
-    expect(screen.queryByTestId('music-spectrum')).not.toBeInTheDocument()
+    expect(screen.getByTestId('music-spectrum')).toBeInTheDocument()
   })
 
-  test('宽视口触摸设备不挂载频谱', () => {
+  test('宽视口触摸设备挂载频谱', () => {
     mockWidth = 1024
     mockCoarsePointer = true
     render(<Layout />)
 
-    expect(screen.queryByTestId('music-spectrum')).not.toBeInTheDocument()
+    expect(screen.getByTestId('music-spectrum')).toBeInTheDocument()
   })
 
   test('桌面端音乐页继续挂载频谱', () => {
