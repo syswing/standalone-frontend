@@ -62,7 +62,15 @@
       "Bash(\"C:\\\\Users\\\\11029\\\\Downloads\\\\superpowers-6.1.1\\\\superpowers-6.1.1\\\\skills\\\\subagent-driven-development\\\\scripts\\\\review-package\" 7216c16 HEAD)",
       "Bash(\"C:\\\\Users\\\\11029\\\\Downloads\\\\superpowers-6.1.1\\\\superpowers-6.1.1\\\\skills\\\\subagent-driven-development\\\\scripts\\\\review-package\" 2a79f05 HEAD)",
       "WebSearch",
-      "WebFetch(domain:bugs.webkit.org)"
+      "WebFetch(domain:bugs.webkit.org)",
+      "Bash(bun --version)",
+      "Bash(uv --version)",
+      "Bash(powershell.exe -NoProfile -Command \"Get-Process -Id \\(Get-Content -Raw 'C:\\\\Users\\\\11029\\\\.claude-mem\\\\worker.pid'\\) -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path\")",
+      "Bash(powershell.exe -NoProfile -Command \"Get-Process -Id 25288 -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,Path,StartTime | Format-List\")",
+      "Bash(where.exe uv *)",
+      "Bash(where.exe uvx *)",
+      "Bash(command -v uv)",
+      "Bash(command -v uvx)"
     ]
   }
 }
