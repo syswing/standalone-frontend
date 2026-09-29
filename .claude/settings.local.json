@@ -70,7 +70,10 @@
       "Bash(where.exe uv *)",
       "Bash(where.exe uvx *)",
       "Bash(command -v uv)",
-      "Bash(command -v uvx)"
+      "Bash(command -v uvx)",
+      "Bash(CI=true npx --no-install jest zz-probe)",
+      "Bash(awk '{print $NF}')",
+      "Bash(bash *)"
     ]
   }
 }
