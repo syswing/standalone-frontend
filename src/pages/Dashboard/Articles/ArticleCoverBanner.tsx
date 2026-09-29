@@ -18,11 +18,12 @@ const ArticleCoverBanner = ({ title, coverUrl, date, visit }: ArticleCoverBanner
       data-testid="article-cover-banner"
       sx={{
         position: 'relative',
-        // 抵消 MiddlePanel 的 Container 内边距，让图片铺到面板边缘。
-        // 移动端会被 Card 的 overflow: hidden 裁在 Card 边缘（离面板仅 10px），效果等价。
-        mx: '-24px',
-        mt: '-24px',
         mb: 2,
+        // 只有桌面端才抵消 MiddlePanel 的 Container 内边距（24px），让图片铺到面板边缘。
+        // 移动端 Container 只有 10px 且外层 Card 带 overflow: hidden：负 margin 不会把内容层
+        // 拉回 Card 边缘，只会让标题偏离正文（<600px 时标题左侧还会被 Card 裁掉）；
+        // 保持 0 时头图盒子恰好等于 Card，图片自然铺满。
+        '@media (min-width:960px)': { mx: '-24px', mt: '-24px' },
         // 图片层是绝对定位，外层高度由内容层决定；不兜底的话内容比图片矮时图片会外溢压到下方 Paper
         minHeight: { xs: 220, sm: 300 },
       }}
@@ -49,7 +50,9 @@ const ArticleCoverBanner = ({ title, coverUrl, date, visit }: ArticleCoverBanner
           '@media (min-width:960px)': { px: '48px' },
         }}
       >
-        <Typography variant="h4" component="h1" fontWeight={700}>
+        {/* 必须显式给 text.primary：<body> 的 color 在暗色主题下仍是黑色，
+            只靠继承会让标题变成深底黑字 */}
+        <Typography variant="h4" component="h1" fontWeight={700} color="text.primary">
           {title}
         </Typography>
         {meta && (

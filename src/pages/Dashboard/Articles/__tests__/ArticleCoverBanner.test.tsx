@@ -1,5 +1,6 @@
 import React from 'react'
 import { render, screen } from '@testing-library/react'
+import { ThemeProvider, createTheme } from '@mui/material'
 import '@testing-library/jest-dom'
 import ArticleCoverBanner from '../ArticleCoverBanner'
 
@@ -45,5 +46,54 @@ describe('ArticleCoverBanner', () => {
     render(<ArticleCoverBanner title="我的文章" coverUrl={COVER} />)
 
     expect(screen.queryByText(/次浏览/)).not.toBeInTheDocument()
+  })
+
+  // <body> 的 color 在暗色主题下依然是黑色，标题只靠继承会变成深底黑字（实测）
+  test('暗色主题下标题取主题前景色，而不是继承 body 的黑色', () => {
+    render(
+      <ThemeProvider theme={createTheme({ palette: { mode: 'dark' } })}>
+        <ArticleCoverBanner title="我的文章" coverUrl={COVER} />
+      </ThemeProvider>,
+    )
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveStyle({
+      color: 'rgb(255, 255, 255)',
+    })
+  })
+
+  // 移动端负 margin 会把内容层拉出 Card 之外，导致标题偏离正文、<600px 时还被裁掉
+  test('默认断点不给负 margin，头图盒子与容器同宽', () => {
+    render(<ArticleCoverBanner title="我的文章" coverUrl={COVER} />)
+
+    const cs = window.getComputedStyle(screen.getByTestId('article-cover-banner'))
+    const margins = [cs.marginLeft, cs.marginRight, cs.marginTop].map((v) => parseFloat(v) || 0)
+
+    expect(margins).toEqual([0, 0, 0])
+  })
+
+  // 这里只能从 CSSOM 里读：emotion 用 insertRule 写入，<style> 的 textContent 是空的
+  test('桌面端断点里保留 -24px 抵消 Container 内边距', () => {
+    render(<ArticleCoverBanner title="我的文章" coverUrl={COVER} />)
+
+    const texts: string[] = []
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList | null = null
+      try {
+        rules = sheet.cssRules
+      } catch {
+        continue
+      }
+      for (const rule of Array.from(rules || [])) {
+        texts.push(rule.cssText)
+        const media = rule as CSSMediaRule
+        if (media.cssRules) {
+          for (const inner of Array.from(media.cssRules)) texts.push(inner.cssText)
+        }
+      }
+    }
+    const css = texts.join('\n')
+
+    expect(css).toMatch(/960px/)
+    expect(css).toMatch(/-24px/)
   })
 })
