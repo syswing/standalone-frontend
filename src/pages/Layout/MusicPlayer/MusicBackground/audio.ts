@@ -183,3 +183,18 @@ export function readSpectrumOrNull(state: AnalyserState): Float32Array | null {
   if (state.ctx.state !== 'running') return null
   return readSpectrum(state)
 }
+
+// 回到前台时恢复被 iOS 挂起/中断的 context，并重申 music playback 声明
+// （来电等中断可能把 session 打回 'auto'）。返回 detach。
+export function attachVisibilityRecovery(
+  state: AnalyserState,
+  doc: Document = document,
+): () => void {
+  const onVisible = () => {
+    if (doc.visibilityState !== 'visible') return
+    ensurePlaybackAudioSession()
+    if (state.ctx.state !== 'running') void state.ctx.resume().catch(() => undefined)
+  }
+  doc.addEventListener('visibilitychange', onVisible)
+  return () => doc.removeEventListener('visibilitychange', onVisible)
+}

@@ -10,6 +10,7 @@ import {
   readSpectrumOrNull,
   smoothBars,
   barsToUint8,
+  attachVisibilityRecovery,
 } from './audio'
 
 const BAR_COUNT = DEFAULT_BAR_COUNT
@@ -109,6 +110,8 @@ const MusicBackground: React.FC = () => {
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
 
+    const detachVisibility = attachVisibilityRecovery(analyserState)
+
     // RAF 动画循环
     let bars = new Float32Array(BAR_COUNT) as any
     const start = performance.now()
@@ -137,6 +140,7 @@ const MusicBackground: React.FC = () => {
       disposed = true
       cancelAnimationFrame(rafId)
       ro.disconnect()
+      detachVisibility()
       gl.deleteTexture(spectrumTex)
       gl.deleteBuffer(quadBuffer)
       gl.deleteProgram(prog)

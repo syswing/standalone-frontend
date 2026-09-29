@@ -8,6 +8,7 @@ import {
   readSpectrumOrNull,
   ensurePlaybackAudioSession,
   getPlaybackAudioSessionType,
+  attachVisibilityRecovery,
 } from '../audio'
 
 // MockAudioCtx 与还原用的 afterEach 提到文件顶层：本文件两个 describe
@@ -242,5 +243,66 @@ describe('readSpectrumOrNull', () => {
       ;(state.ctx as any).state = s
       expect(readSpectrumOrNull(state)).toBeNull()
     }
+  })
+})
+
+describe('attachVisibilityRecovery', () => {
+  const setVisibility = (v: string) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: v })
+  }
+
+  afterEach(() => {
+    setVisibility('visible')
+    delete (navigator as any).audioSession
+  })
+
+  test('回到 visible 时恢复非 running 的 context 并重申 playback', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const nav = navigator as any
+    nav.audioSession = { type: 'auto' }
+
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'interrupted'
+
+    const detach = attachVisibilityRecovery(state)
+
+    setVisibility('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).not.toHaveBeenCalled()
+
+    setVisibility('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).toHaveBeenCalledTimes(1)
+    expect(nav.audioSession.type).toBe('playback')
+
+    detach()
+  })
+
+  test('detach 之后不再响应', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'suspended'
+
+    const detach = attachVisibilityRecovery(state)
+    detach()
+
+    setVisibility('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).not.toHaveBeenCalled()
+  })
+
+  test('running 时回到 visible 不调 resume', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'running'
+
+    const detach = attachVisibilityRecovery(state)
+    setVisibility('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).not.toHaveBeenCalled()
+    detach()
   })
 })
