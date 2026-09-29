@@ -5,6 +5,7 @@ import {
   barsToUint8,
   getOrCreateAnalyser,
   readSpectrum,
+  readSpectrumOrNull,
   ensurePlaybackAudioSession,
   getPlaybackAudioSessionType,
 } from '../audio'
@@ -220,5 +221,26 @@ describe("非标准 'interrupted' 状态的恢复", () => {
 
     audio.dispatchEvent(new Event('play'))
     expect(resume).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('readSpectrumOrNull', () => {
+  test('running 时返回真实条高', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    ;(state.ctx as any).state = 'running'
+    const bars = readSpectrumOrNull(state)
+    expect(bars).not.toBeNull()
+    expect(bars!).toHaveLength(DEFAULT_BAR_COUNT)
+    expect(bars![0]).toBeCloseTo(1, 5)
+  })
+
+  test("suspended / interrupted / closed 一律返回 null", () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    for (const s of ['suspended', 'interrupted', 'closed']) {
+      ;(state.ctx as any).state = s
+      expect(readSpectrumOrNull(state)).toBeNull()
+    }
   })
 })

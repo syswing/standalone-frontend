@@ -176,3 +176,10 @@ export function readSpectrum(state: AnalyserState): Float32Array {
   }
   return out
 }
+
+// context 被挂起/中断时 analyser 只会吐 0：这不是「音乐安静」，而是「取不到数据」。
+// 返回 null 让调用方走平滑回落（喂 0），而不是把条子瞬间打成 0。
+export function readSpectrumOrNull(state: AnalyserState): Float32Array | null {
+  if (state.ctx.state !== 'running') return null
+  return readSpectrum(state)
+}

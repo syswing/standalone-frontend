@@ -7,12 +7,15 @@ import {
   DEFAULT_BAR_COUNT,
   SMOOTH_DECAY,
   getOrCreateAnalyser,
-  readSpectrum,
+  readSpectrumOrNull,
   smoothBars,
   barsToUint8,
 } from './audio'
 
 const BAR_COUNT = DEFAULT_BAR_COUNT
+
+// 复用：context 不可用时喂这个，让 smoothBars 走平滑回落而不是瞬间归零
+const ZEROS = new Float32Array(BAR_COUNT)
 
 function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type)
@@ -115,7 +118,7 @@ const MusicBackground: React.FC = () => {
       if (disposed) return
       rafId = requestAnimationFrame(draw)
 
-      const target = readSpectrum(analyserState)
+      const target = readSpectrumOrNull(analyserState) ?? ZEROS
       bars = smoothBars(target, bars, SMOOTH_DECAY)
 
       gl.activeTexture(gl.TEXTURE0)
