@@ -1,9 +1,11 @@
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useState, useRef, useMemo } from 'react'
 import { setBlogMd } from 'store/currentBlog'
 import { useParams, useNavigate } from 'react-router-dom'
 import action from 'request/action'
 import DeepseekChat from 'components/DeepseekChat'
 import ImageViewer from 'components/ImageViewer'
+import ArticleCoverBanner from './ArticleCoverBanner'
+import { resolveBlogCover, getBlogDate, formatBlogDate } from '../../../utils/blog'
 import { useDispatch, useSelector } from 'react-redux'
 import useWindowSize from 'hooks/useWindowSize'
 import { Paper, CircularProgress, Alert, useTheme } from '@mui/material'
@@ -36,6 +38,12 @@ export default () => {
   const dispatch = useDispatch()
   const parentTheme = useTheme()
   const isDarkMode = parentTheme.palette.mode === 'dark'
+
+  // 解析一次即可：兜底分支带 Math.random()，不 memo 会每次 re-render 都换图
+  const coverUrl = useMemo(
+    () => (currentBlog ? resolveBlogCover(currentBlog) : ''),
+    [currentBlog],
+  )
 
   const visitMd = React.useCallback(async () => {
     if (!articleName) {
@@ -183,6 +191,12 @@ export default () => {
 
   return (
     <>
+      <ArticleCoverBanner
+        title={currentBlog.name}
+        coverUrl={coverUrl}
+        date={formatBlogDate(getBlogDate(currentBlog))}
+        visit={currentBlog.visit}
+      />
       <Paper
       elevation={4}
       sx={{
