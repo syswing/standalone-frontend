@@ -107,7 +107,7 @@ const MusicBackground: React.FC = () => {
     ro.observe(canvas)
 
     // RAF 动画循环
-    let bars = new Float32Array(BAR_COUNT)
+    let bars = new Float32Array(BAR_COUNT) as any
     const start = performance.now()
     let rafId = 0
 

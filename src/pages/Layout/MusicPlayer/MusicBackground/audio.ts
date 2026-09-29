@@ -8,9 +8,17 @@ export function downsampleFrequency(
 ): Float32Array {
   const maxBin = data.length
   const bars = new Float32Array(barCount)
+  // 防御：当 barCount > maxBin 或 barCount <= 0 时直接返回全 0，避免除零 / 越界 NaN
+  if (barCount <= 0 || maxBin === 0) return bars
   for (let i = 0; i < barCount; i++) {
-    const lo = Math.floor(Math.pow(i / barCount, 2) * maxBin)
-    const hi = Math.max(lo + 1, Math.floor(Math.pow((i + 1) / barCount, 2) * maxBin))
+    const loRaw = Math.floor(Math.pow(i / barCount, 2) * maxBin)
+    const hiRaw = Math.floor(Math.pow((i + 1) / barCount, 2) * maxBin)
+    const lo = Math.min(Math.max(loRaw, 0), maxBin)
+    const hi = Math.min(Math.max(hiRaw, lo + 1), maxBin)
+    if (lo >= hi) {
+      bars[i] = 0
+      continue
+    }
     let sum = 0
     for (let j = lo; j < hi; j++) sum += data[j]
     bars[i] = sum / (hi - lo) / 255
@@ -24,17 +32,26 @@ export function smoothBars(
   current: Float32Array,
   decay: number = SMOOTH_DECAY,
 ): Float32Array {
+  if (target.length !== current.length) {
+    throw new RangeError(
+      `smoothBars: target.length (${target.length}) must equal current.length (${current.length})`,
+    )
+  }
   const out = new Float32Array(current.length)
   for (let i = 0; i < current.length; i++) {
-    out[i] = Math.max(target[i], current[i] * decay)
+    // 防御：current[i] 可能为 NaN（来自除零），用 max(0,...) 兜底
+    const prev = Number.isFinite(current[i]) ? Math.max(0, current[i]) : 0
+    out[i] = Math.max(target[i], prev * decay)
   }
   return out
 }
 
-export function barsToUint8(bars: Float32Array): Uint8Array {
-  const out = new Uint8Array(bars.length)
-  for (let i = 0; i < bars.length; i++) {
-    out[i] = Math.round(Math.min(1, Math.max(0, bars[i])) * 255)
+export function barsToUint8(bars: Float32Array | null | undefined): Uint8Array {
+  const len = bars?.length ?? 0
+  const out = new Uint8Array(len)
+  for (let i = 0; i < len; i++) {
+    const v = Number.isFinite(bars![i]) ? bars![i] : 0
+    out[i] = Math.round(Math.min(1, Math.max(0, v)) * 255)
   }
   return out
 }
@@ -43,6 +60,8 @@ export interface AnalyserState {
   ctx: AudioContext
   analyser: AnalyserNode
   data: Uint8Array
+  // 复用的下采样输出 buffer，避免每帧 new Float32Array 触发 GC
+  scratch: Float32Array
 }
 
 // createMediaElementSource 对同一元素只能调用一次，故按元素缓存。
@@ -68,26 +87,28 @@ export function getOrCreateAnalyser(audio: HTMLAudioElement): AnalyserState | nu
     // Chrome 自动播放策略下，无用户手势创建的 AudioContext 处于 suspended；
     // 媒体元素输出被路由到该 context，suspended 会静音，首次 play 时恢复。
     // 正常路径：首次 play（用户手势）时恢复 suspended context。
-    audio.addEventListener('play', () => {
+    const resumeIfSuspended = () => {
       if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined)
-    }, { once: true })
+    }
+    audio.addEventListener('play', resumeIfSuspended, { once: true })
 
     // 进入页面时音乐可能已在播放（全局播放开关先于 /music 挂载触发过 play，
     // 之后不再有 play 事件）→ 在下一个用户手势恢复。
+    // { once: true } 让浏览器在触发一次后自动解绑，避免内存/分支残留。
     if (!audio.paused && audio.currentTime > 0 && ctx.state === 'suspended') {
       const onGesture = () => {
-        document.removeEventListener('pointerdown', onGesture)
-        document.removeEventListener('click', onGesture)
         if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined)
       }
-      document.addEventListener('pointerdown', onGesture)
-      document.addEventListener('click', onGesture)
+      document.addEventListener('pointerdown', onGesture, { once: true, capture: true })
+      document.addEventListener('keydown', onGesture, { once: true, capture: true })
+      document.addEventListener('click', onGesture, { once: true })
     }
 
     const state: AnalyserState = {
       ctx,
       analyser,
       data: new Uint8Array(analyser.frequencyBinCount),
+      scratch: new Float32Array(DEFAULT_BAR_COUNT),
     }
     analyserCache.set(audio, state)
     return state
@@ -97,6 +118,26 @@ export function getOrCreateAnalyser(audio: HTMLAudioElement): AnalyserState | nu
 }
 
 export function readSpectrum(state: AnalyserState): Float32Array {
-  state.analyser.getByteFrequencyData(state.data)
-  return downsampleFrequency(state.data)
+  // 兼容 TS 5.7+ 的 ArrayBufferLike 收窄：传一个 ArrayBuffer-backed 的副本
+  const buf = new Uint8Array(state.data.length)
+  buf.set(state.data)
+  state.analyser.getByteFrequencyData(buf)
+  // 复用 scratch，避免每帧分配 Float32Array
+  const out = state.scratch
+  const maxBin = buf.length
+  const barCount = out.length
+  for (let i = 0; i < barCount; i++) {
+    const loRaw = Math.floor(Math.pow(i / barCount, 2) * maxBin)
+    const hiRaw = Math.floor(Math.pow((i + 1) / barCount, 2) * maxBin)
+    const lo = Math.min(Math.max(loRaw, 0), maxBin)
+    const hi = Math.min(Math.max(hiRaw, lo + 1), maxBin)
+    if (lo >= hi) {
+      out[i] = 0
+      continue
+    }
+    let sum = 0
+    for (let j = lo; j < hi; j++) sum += buf[j]
+    out[i] = sum / (hi - lo) / 255
+  }
+  return out
 }
