@@ -64,6 +64,38 @@ export interface AnalyserState {
   scratch: Float32Array
 }
 
+// Safari 16.4+ / iOS 16.4+ 的 AudioSession：声明本页音频是「音乐播放」。
+// 默认 'auto' 下 iOS 会在锁屏/切后台时中断 Web Audio 图，而被
+// createMediaElementSource 路由进该图的媒体元素会随之静音（元素仍在"播放"）。
+interface PlaybackAudioSession {
+  type: string
+}
+
+function getAudioSession(): PlaybackAudioSession | null {
+  const session = (navigator as Navigator & { audioSession?: PlaybackAudioSession }).audioSession
+  return session ?? null
+}
+
+export function ensurePlaybackAudioSession(): void {
+  const session = getAudioSession()
+  if (!session) return
+  try {
+    session.type = 'playback'
+  } catch {
+    // Safari 16.4 早期实现里 type 可能只读
+  }
+}
+
+export function getPlaybackAudioSessionType(): string | null {
+  const session = getAudioSession()
+  if (!session) return null
+  try {
+    return session.type
+  } catch {
+    return null
+  }
+}
+
 // createMediaElementSource 对同一元素只能调用一次，故按元素缓存。
 const analyserCache = new WeakMap<HTMLAudioElement, AnalyserState>()
 
@@ -77,6 +109,8 @@ export function getOrCreateAnalyser(audio: HTMLAudioElement): AnalyserState | nu
   if (!Ctor) return null
 
   try {
+    // 先把本页声明为音乐播放，再建立 Web Audio 图
+    ensurePlaybackAudioSession()
     const ctx = new Ctor()
     const source = ctx.createMediaElementSource(audio)
     const analyser = ctx.createAnalyser()

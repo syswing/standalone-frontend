@@ -5,7 +5,31 @@ import {
   barsToUint8,
   getOrCreateAnalyser,
   readSpectrum,
+  ensurePlaybackAudioSession,
+  getPlaybackAudioSessionType,
 } from '../audio'
+
+// MockAudioCtx 与还原用的 afterEach 提到文件顶层：本文件两个 describe
+// 都要临时改写 window.AudioContext，共用一个还原钩子避免跨用例污染。
+const orig = (window as any).AudioContext
+
+class MockAudioCtx {
+  state = 'suspended'
+  resume = jest.fn(() => Promise.resolve())
+  destination = {}
+  createMediaElementSource = jest.fn(() => ({ connect: jest.fn() }))
+  createAnalyser = jest.fn(() => ({
+    fftSize: 512,
+    frequencyBinCount: 512,
+    connect: jest.fn(),
+    getByteFrequencyData: jest.fn((arr: Uint8Array) => arr.fill(255)),
+  }))
+}
+
+afterEach(() => {
+  if (orig === undefined) delete (window as any).AudioContext
+  else (window as any).AudioContext = orig
+})
 
 describe('downsampleFrequency', () => {
   test('log 分组把 256 bins 降采样为 4 条，边界正确（bar0=[0,16) 含 255）', () => {
@@ -42,26 +66,6 @@ describe('barsToUint8', () => {
 })
 
 describe('getOrCreateAnalyser / readSpectrum', () => {
-  const orig = (window as any).AudioContext
-
-  class MockAudioCtx {
-    state = 'suspended'
-    resume = jest.fn(() => Promise.resolve())
-    destination = {}
-    createMediaElementSource = jest.fn(() => ({ connect: jest.fn() }))
-    createAnalyser = jest.fn(() => ({
-      fftSize: 512,
-      frequencyBinCount: 512,
-      connect: jest.fn(),
-      getByteFrequencyData: jest.fn((arr: Uint8Array) => arr.fill(255)),
-    }))
-  }
-
-  afterEach(() => {
-    if (orig === undefined) delete (window as any).AudioContext
-    else (window as any).AudioContext = orig
-  })
-
   test('创建 analyser（fftSize 1024）并按元素缓存；同元素二次调用复用', () => {
     ;(window as any).AudioContext = MockAudioCtx
     const audio = document.createElement('audio')
@@ -134,5 +138,46 @@ describe('getOrCreateAnalyser / readSpectrum', () => {
       }
     }
     expect(getOrCreateAnalyser(document.createElement('audio'))).toBeNull()
+  })
+})
+
+describe('audioSession（iOS 后台播放声明）', () => {
+  const nav = navigator as any
+
+  afterEach(() => {
+    delete nav.audioSession
+  })
+
+  test('存在 navigator.audioSession 时 ensurePlaybackAudioSession 写入 playback', () => {
+    nav.audioSession = { type: 'auto' }
+    ensurePlaybackAudioSession()
+    expect(nav.audioSession.type).toBe('playback')
+    expect(getPlaybackAudioSessionType()).toBe('playback')
+  })
+
+  test('不存在 navigator.audioSession 时不抛错，类型返回 null', () => {
+    delete nav.audioSession
+    expect(() => ensurePlaybackAudioSession()).not.toThrow()
+    expect(getPlaybackAudioSessionType()).toBeNull()
+  })
+
+  test('type 只读（赋值抛错）时不向上抛', () => {
+    nav.audioSession = {
+      get type() {
+        return 'auto'
+      },
+      set type(_v: string) {
+        throw new Error('readonly')
+      },
+    }
+    expect(() => ensurePlaybackAudioSession()).not.toThrow()
+    expect(getPlaybackAudioSessionType()).toBe('auto')
+  })
+
+  test('创建 analyser 时会声明 playback（不可逆路由的同一步）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    nav.audioSession = { type: 'auto' }
+    getOrCreateAnalyser(document.createElement('audio'))
+    expect(nav.audioSession.type).toBe('playback')
   })
 })
