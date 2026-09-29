@@ -259,9 +259,14 @@ describe('attachVisibilityRecovery', () => {
   test('回到 visible 时恢复非 running 的 context 并重申 playback', () => {
     ;(window as any).AudioContext = MockAudioCtx
     const nav = navigator as any
-    nav.audioSession = { type: 'auto' }
 
     const state = getOrCreateAnalyser(document.createElement('audio'))!
+    // 必须在创建 analyser 之后再设置 'auto'：getOrCreateAnalyser 自身会调用
+    // ensurePlaybackAudioSession() 把 type 写成 'playback'。若提前设置，这条断言
+    // 会被建图那一步"预置"成功，无法验证 onVisible 是否真的重申了 playback。
+    // 此刻 audioSession 仍是 undefined，建图时的声明是 no-op。
+    nav.audioSession = { type: 'auto' }
+
     const resume = (state.ctx as any).resume
     ;(state.ctx as any).state = 'interrupted'
 
