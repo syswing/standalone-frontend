@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Box } from '@mui/material'
 import { useAudio } from 'contexts/AudioContext'
 import spectrumVS from '../shaders/spectrum.vs'
@@ -12,6 +12,8 @@ import {
   barsToUint8,
   attachVisibilityRecovery,
 } from './audio'
+import AudioDebugOverlay from './AudioDebugOverlay'
+import { isAudioDebugEnabled, persistAudioDebugFlag } from './audioDebug'
 
 const BAR_COUNT = DEFAULT_BAR_COUNT
 
@@ -49,6 +51,10 @@ function createProgram(gl: WebGLRenderingContext, vs: string, ps: string): WebGL
 const MusicBackground: React.FC = () => {
   const { audioRef } = useAudio()
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [debugOn] = useState(() => isAudioDebugEnabled(window.location.search))
+  useEffect(() => {
+    if (debugOn) persistAudioDebugFlag(window.location.search)
+  }, [debugOn])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -148,20 +154,23 @@ const MusicBackground: React.FC = () => {
   }, [audioRef])
 
   return (
-    <Box
-      component="canvas"
-      ref={canvasRef}
-      sx={{
-        position: 'fixed',
-        left: 10,
-        right: 0,
-        bottom: 0,
-        width: '100%',
-        height: 200,
-        zIndex: 1,
-        pointerEvents: 'none',
-      }}
-    />
+    <>
+      <Box
+        component="canvas"
+        ref={canvasRef}
+        sx={{
+          position: 'fixed',
+          left: 10,
+          right: 0,
+          bottom: 0,
+          width: '100%',
+          height: 200,
+          zIndex: 1,
+          pointerEvents: 'none',
+        }}
+      />
+      {debugOn && <AudioDebugOverlay />}
+    </>
   )
 }
 
