@@ -120,18 +120,19 @@ export function getOrCreateAnalyser(audio: HTMLAudioElement): AnalyserState | nu
 
     // Chrome 自动播放策略下，无用户手势创建的 AudioContext 处于 suspended；
     // 媒体元素输出被路由到该 context，suspended 会静音，首次 play 时恢复。
-    // 正常路径：首次 play（用户手势）时恢复 suspended context。
-    const resumeIfSuspended = () => {
-      if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined)
+    // 判据用 !== 'running'：WebKit 在来电等中断场景会给出非标准的 'interrupted'，
+    // 只判 'suspended' 会漏掉。
+    const resumeIfNotRunning = () => {
+      if (ctx.state !== 'running') void ctx.resume().catch(() => undefined)
     }
-    audio.addEventListener('play', resumeIfSuspended, { once: true })
+    audio.addEventListener('play', resumeIfNotRunning, { once: true })
 
     // 进入页面时音乐可能已在播放（全局播放开关先于 /music 挂载触发过 play，
     // 之后不再有 play 事件）→ 在下一个用户手势恢复。
     // { once: true } 让浏览器在触发一次后自动解绑，避免内存/分支残留。
-    if (!audio.paused && audio.currentTime > 0 && ctx.state === 'suspended') {
+    if (!audio.paused && audio.currentTime > 0 && ctx.state !== 'running') {
       const onGesture = () => {
-        if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined)
+        if (ctx.state !== 'running') void ctx.resume().catch(() => undefined)
       }
       document.addEventListener('pointerdown', onGesture, { once: true, capture: true })
       document.addEventListener('keydown', onGesture, { once: true, capture: true })

@@ -181,3 +181,44 @@ describe('audioSession（iOS 后台播放声明）', () => {
     expect(nav.audioSession.type).toBe('playback')
   })
 })
+
+describe("非标准 'interrupted' 状态的恢复", () => {
+  test('interrupted 时 play 事件会 resume', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    const state = getOrCreateAnalyser(audio)!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'interrupted'
+
+    audio.dispatchEvent(new Event('play'))
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+
+  test('已在播放 + interrupted：下一个 click 手势恢复（只一次）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    Object.defineProperty(audio, 'paused', { configurable: true, value: false })
+    Object.defineProperty(audio, 'currentTime', { configurable: true, value: 5 })
+
+    const state = getOrCreateAnalyser(audio)!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'interrupted'
+
+    expect(resume).not.toHaveBeenCalled()
+    document.dispatchEvent(new Event('click'))
+    expect(resume).toHaveBeenCalledTimes(1)
+    document.dispatchEvent(new Event('click'))
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+
+  test('closed 状态也视为需要恢复', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    const state = getOrCreateAnalyser(audio)!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'closed'
+
+    audio.dispatchEvent(new Event('play'))
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+})
