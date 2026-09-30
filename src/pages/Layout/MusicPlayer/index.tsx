@@ -44,6 +44,7 @@ interface Track {
 }
 
 const PlayerContainer = styled(Paper)(({ theme }) => ({
+  position: 'relative',
   padding: theme.spacing(3),
   borderRadius: theme.spacing(2),
   background: 'transparent',
@@ -329,6 +330,8 @@ const MusicPlayer: React.FC = () => {
 
   return (
     <PlayerContainer>
+      {/* 内容层：置于背景之上 */}
+      <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
       {/* 上半部分：封面 + 控制 */}
       <Box sx={{ flexShrink: 0 }}>
         <Grid container spacing={3}>
@@ -458,7 +461,7 @@ const MusicPlayer: React.FC = () => {
           }}
         />
 
-        <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+        <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
           <Typography variant="h6">
             {searchText ? `搜索结果 (${filteredPlaylist.length})` : '播放列表'}
           </Typography>
@@ -510,9 +513,9 @@ const MusicPlayer: React.FC = () => {
                     <Box sx={{ flex: 1 }}>
                       <Typography variant="body2">{track.title}</Typography>
                     </Box>
-                    <Typography variant="caption" sx={{ opacity: 0.7 }}>
+                    {/* <Typography variant="caption" sx={{ opacity: 0.7 }}>
                       {formatTime(track.duration)}
-                    </Typography>
+                    </Typography> */}
                   </PlaylistItem>
                   {index < currentPagePlaylist.length - 1 && <Divider />}
                 </React.Fragment>
@@ -520,6 +523,7 @@ const MusicPlayer: React.FC = () => {
             })}
           </List>
         </Box>
+      </Box>
       </Box>
     </PlayerContainer>
   )

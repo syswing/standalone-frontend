@@ -49,17 +49,35 @@ export default ({ mdContent }) => {
   console.log('Rendered HTML:', html)
 
   return (
-    <div
-      className="markdown-body"
-      style={{
-        backgroundColor: 'transparent',
-        color: isDarkMode ? '#c9d1d9' : '#24292f',
-        padding: '16px',
-        borderRadius: '8px',
-      }}
-      dangerouslySetInnerHTML={{
-        __html: html,
-      }}
-    ></div>
+    <>
+      {isDarkMode && (
+        <style>{`
+          .markdown-body pre,
+          .markdown-body .highlight pre {
+            background-color: #161b22 !important;
+            color: #c9d1d9 !important;
+          }
+          .markdown-body code {
+            background-color: #343941 !important;
+            color: #c9d1d9 !important;
+          }
+          .markdown-body pre code {
+            background-color: transparent !important;
+          }
+        `}</style>
+      )}
+      <div
+        className="markdown-body"
+        style={{
+          backgroundColor: 'transparent',
+          color: isDarkMode ? '#c9d1d9' : '#24292f',
+          padding: '16px',
+          borderRadius: '8px',
+        }}
+        dangerouslySetInnerHTML={{
+          __html: html,
+        }}
+      ></div>
+    </>
   )
 }

@@ -41,6 +41,7 @@ export default ({ src, alt, onClose }: ImageViewerProps) => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        touchAction: 'none',
         cursor: 'zoom-out',
       }}
     >

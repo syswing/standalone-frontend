@@ -137,9 +137,7 @@ module.exports = function (webpackEnv) {
                   [
                     'postcss-preset-env',
                     {
-                      autoprefixer: {
-                        flexbox: 'no-2009',
-                      },
+                      autoprefixer: false,
                       stage: 3,
                     },
                   ],
@@ -154,9 +152,7 @@ module.exports = function (webpackEnv) {
                   [
                     'postcss-preset-env',
                     {
-                      autoprefixer: {
-                        flexbox: 'no-2009',
-                      },
+                      autoprefixer: false,
                       stage: 3,
                     },
                   ],
@@ -427,6 +423,11 @@ module.exports = function (webpackEnv) {
               issuer: {
                 and: [/\.(ts|tsx|js|jsx|md|mdx)$/],
               },
+            },
+            // Raw GLSL shader sources (spectrum.vs / spectrum.ps)
+            {
+              test: /\.(vs|ps|vert|frag|glsl)$/,
+              type: 'asset/source',
             },
             // Process application JS with Babel.
             // The preset includes JSX, Flow, TypeScript, and some ESnext features.

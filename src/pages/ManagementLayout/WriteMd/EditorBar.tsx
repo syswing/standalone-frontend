@@ -484,9 +484,20 @@ export default (props) => {
       </ul>
       <FormDialog
         ref={tagModalRef}
-        onConfirm={(selectData) => {
-          setArticleTags(selectData.map((item) => tags[item]))
+        onConfirm={async (selectData) => {
+          const newTags = selectData.map((item) => tags[item])
+          setArticleTags(newTags)
           tagModalRef.current.closeDialog()
+
+          if (props.id) {
+            await action({
+              path: '/adventure/update',
+              params: {
+                id: props.id,
+                tag: newTags.map((item: any) => item.id).join(','),
+              },
+            })
+          }
         }}
       />
     </>

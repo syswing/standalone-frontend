@@ -27,9 +27,10 @@ const Comments = lazy(() => import('pages/ManagementLayout/Comments'))
 const DeepseekChat = lazy(() => import('components/DeepseekChat'))
 const Login = lazy(() => import('pages/Login'))
 const DstServer = lazy(() => import('pages/dstServer/dstServer'))
-const Player = lazy(() => import('pages/ManagementLayout/Player'))
 const MusicManagement = lazy(() => import('pages/ManagementLayout/Music'))
 const MusicPlayer = lazy(() => import('pages/Layout/MusicPlayer'))
+const MovieList = lazy(() => import('pages/Layout/MovieList'))
+const MoviePlay = lazy(() => import('pages/Layout/MoviePlay'))
 const Calendar = lazy(() => import('components/Calendar'))
 const Danmu = lazy(() => import('../pages/ManagementLayout/Danmu'))
 const DanmuReport = lazy(() => import('../pages/ManagementLayout/DanmuReport'))
@@ -104,12 +105,7 @@ export const managementMenu = [
     title: '组件管理',
     element: <LazyComponent component={Components} />,
   },
-  {
-    path: '/management/player',
-    title: '播放器',
-    element: <LazyComponent component={Player} />,
-  },
-  {
+{
     path: '/management/music',
     title: '音乐管理',
     element: <LazyComponent component={MusicManagement} />,
@@ -153,6 +149,14 @@ const routes = [
       {
         path: '/music',
         element: <LazyComponent component={MusicPlayer} />,
+      },
+      {
+        path: '/movie',
+        element: <LazyComponent component={MovieList} />,
+      },
+      {
+        path: '/movie/play',
+        element: <LazyComponent component={MoviePlay} />,
       },
       {
         index: true,

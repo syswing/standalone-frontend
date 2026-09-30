@@ -194,18 +194,36 @@ export default () => {
       {currentBlog.name === 'deepseek测试' ? (
         <DeepseekChat />
       ) : (
-        <div
-          ref={contentRef}
-          className="markdown-body"
-          style={{
-            padding: size.width > 600 ? 24 : 16,
-            minHeight: 150,
-            background: 'transparent',
-            color: isDarkMode ? '#c9d1d9' : '#24292f',
-          }}
-          lang="latex"
-          dangerouslySetInnerHTML={{ __html: markdownIt.render(normalizeKatexDelimiters(currentBlog.content || '')) }}
-        ></div>
+        <>
+          {isDarkMode && (
+            <style>{`
+              .markdown-body pre,
+              .markdown-body .highlight pre {
+                background-color: #161b22 !important;
+                color: #c9d1d9 !important;
+              }
+              .markdown-body code {
+                background-color: #343941 !important;
+                color: #c9d1d9 !important;
+              }
+              .markdown-body pre code {
+                background-color: transparent !important;
+              }
+            `}</style>
+          )}
+          <div
+            ref={contentRef}
+            className="markdown-body"
+            style={{
+              padding: size.width > 600 ? 24 : 16,
+              minHeight: 150,
+              background: 'transparent',
+              color: isDarkMode ? '#c9d1d9' : '#24292f',
+            }}
+            lang="latex"
+            dangerouslySetInnerHTML={{ __html: markdownIt.render(normalizeKatexDelimiters(currentBlog.content || '')) }}
+          ></div>
+        </>
       )}
     </Paper>
       {viewerSrc && <ImageViewer src={viewerSrc} alt="" onClose={() => setViewerSrc(null)} />}

@@ -1,7 +1,6 @@
 import React, { lazy, Suspense } from 'react'
-import { Pause, MusicNote, Brightness4, Brightness7 } from '@mui/icons-material'
+import { Box, Grid, Typography, Drawer, Button } from '@mui/material'
 import KeyboardTab from '@mui/icons-material/KeyboardTab'
-import { Box, Grid, Typography, IconButton, Drawer, Tooltip } from '@mui/material'
 import Calendar from 'components/Calendar'
 import About from 'pages/Dashboard/About'
 
@@ -13,9 +12,6 @@ interface RightPanelProps {
   mobileTocOpen: boolean
   setMobileTocOpen: (open: boolean) => void
   setIsMiddleCollapsed: (collapsed: boolean) => void
-  toggleTheme: () => void
-  toggleMusicPlay: () => void
-  isMusicPlaying: boolean
   isDarkMode: boolean
   currentBlog: any
   bingPic: any
@@ -31,9 +27,6 @@ const RightPanel: React.FC<RightPanelProps> = ({
   mobileTocOpen,
   setMobileTocOpen,
   setIsMiddleCollapsed,
-  toggleTheme,
-  toggleMusicPlay,
-  isMusicPlaying,
   isDarkMode,
   currentBlog,
   bingPic,
@@ -139,80 +132,37 @@ const RightPanel: React.FC<RightPanelProps> = ({
         )}
       </Box>
       {/* <Calendar /> */}
-      {/* 底部控制栏 替代之前的悬浮按钮 */}
-      <Box
-        sx={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 2,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 1,
-          px: 2,
-          py: 1.5,
-          background: isDarkMode
-            ? 'linear-gradient(transparent, rgba(0,0,0,0.6))'
-            : 'linear-gradient(transparent, rgba(255,255,255,0.6))',
-          backdropFilter: 'blur(8px)',
-        }}
-      >
-        <Tooltip title={isMusicPlaying ? '暂停音乐' : '播放音乐'} placement="top">
-          <IconButton
-            onClick={toggleMusicPlay}
-            size="small"
-            sx={{
-              color: isMusicPlaying ? 'primary.main' : 'text.primary',
-              transition: 'all 0.3s',
-              '&:hover': {
-                transform: 'scale(1.15)',
-              },
-            }}
-          >
-            {isMusicPlaying ? <Pause fontSize="small" /> : <MusicNote fontSize="small" />}
-          </IconButton>
-        </Tooltip>
 
-        <Tooltip title={isDarkMode ? '亮色模式' : '暗色模式'} placement="top">
-          <IconButton
-            onClick={toggleTheme}
-            size="small"
-            sx={{
-              color: 'text.primary',
-              transition: 'all 0.3s',
-              '&:hover': {
-                transform: 'scale(1.15) rotate(180deg)',
-              },
-            }}
-          >
-            {isDarkMode ? <Brightness7 fontSize="small" /> : <Brightness4 fontSize="small" />}
-          </IconButton>
-        </Tooltip>
-
-        <Tooltip title={isMiddleCollapsed ? '展开' : '折叠'} placement="top">
-          <IconButton
-            onClick={() => setIsMiddleCollapsed(!isMiddleCollapsed)}
-            size="small"
-            sx={{
-              color: 'text.primary',
-              transition: 'all 0.3s',
-              '&:hover': {
-                transform: 'scale(1.15)',
-              },
-            }}
-          >
-            <KeyboardTab
-              fontSize="small"
-              sx={{
-                transform: isMiddleCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
-                transition: 'transform 0.3s',
-              }}
-            />
-          </IconButton>
-        </Tooltip>
-      </Box>
+      {/* 折叠态时在底部显示展开按钮 */}
+      {isMiddleCollapsed && (
+        <Button
+          variant="outlined"
+          onClick={() => setIsMiddleCollapsed(false)}
+          startIcon={<KeyboardTab sx={{ transform: 'rotate(180deg)' }} />}
+          fullWidth
+          sx={{
+            position: 'absolute',
+            bottom: 12,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 3,
+            width: 'auto',
+            minWidth: 120,
+            borderRadius: 2,
+            textTransform: 'none',
+            backdropFilter: 'blur(12px)',
+            borderColor: isDarkMode ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.15)',
+            color: 'text.primary',
+            bgcolor: isDarkMode ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.6)',
+            '&:hover': {
+              borderColor: isDarkMode ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.3)',
+              bgcolor: isDarkMode ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.8)',
+            },
+          }}
+        >
+          返回
+        </Button>
+      )}
     </Box>
   )
 }

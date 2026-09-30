@@ -2,7 +2,7 @@
 services:
   frontend:
     build: .  # 使用当前目录的Dockerfile
-    image: nginx  # 可选：指定镜像名称
+    image: standalone-frontend  # 避免与 FROM nginx 冲突
     container_name: standalone-frontend  # 可选：固定容器名
     ports:
       - "7777:7777"  # 主机端口:容器端口（nginx默认监听80）
