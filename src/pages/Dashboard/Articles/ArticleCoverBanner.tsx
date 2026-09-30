@@ -1,4 +1,5 @@
 import { Box, Typography } from '@mui/material'
+import ReadingColumn from '../../../components/ReadingColumn'
 
 export interface ArticleCoverBannerProps {
   title: string
@@ -41,26 +42,20 @@ const ArticleCoverBanner = ({ title, coverUrl, date, visit }: ArticleCoverBanner
           maskImage: FADE_MASK,
         }}
       />
-      <Box
-        sx={{
-          position: 'relative',
-          pt: { xs: '165px', sm: '215px' },
-          // 三档取值是为了和下方 .markdown-body 的正文左对齐，详见设计文档
-          px: { xs: '16px', sm: '24px' },
-          '@media (min-width:960px)': { px: '48px' },
-        }}
-      >
-        {/* 必须显式给 text.primary：<body> 的 color 在暗色主题下仍是黑色，
-            只靠继承会让标题变成深底黑字 */}
-        <Typography variant="h4" component="h1" fontWeight={700} color="text.primary">
-          {title}
-        </Typography>
-        {meta && (
-          <Typography variant="caption" color="text.secondary">
-            {meta}
+      <ReadingColumn>
+        <Box sx={{ position: 'relative', pt: { xs: '165px', sm: '215px' } }}>
+          {/* 必须显式给 text.primary：<body> 的 color 在暗色主题下仍是黑色，
+              只靠继承会让标题变成深底黑字 */}
+          <Typography variant="h4" component="h1" fontWeight={700} color="text.primary">
+            {title}
           </Typography>
-        )}
-      </Box>
+          {meta && (
+            <Typography variant="caption" color="text.secondary">
+              {meta}
+            </Typography>
+          )}
+        </Box>
+      </ReadingColumn>
     </Box>
   )
 }

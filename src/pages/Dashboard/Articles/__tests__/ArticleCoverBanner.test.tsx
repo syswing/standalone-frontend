@@ -96,4 +96,13 @@ describe('ArticleCoverBanner', () => {
     expect(css).toMatch(/960px/)
     expect(css).toMatch(/-24px/)
   })
+
+  // 对齐不再靠两处像素约定，而是「标题和正文在同一个阅读列里」这个结构保证
+  test('标题位于阅读列内', () => {
+    render(<ArticleCoverBanner title="我的文章" coverUrl={COVER} />)
+
+    expect(screen.getByTestId('reading-column')).toContainElement(
+      screen.getByRole('heading', { level: 1 }),
+    )
+  })
 })
