@@ -3,6 +3,8 @@ import { ThemeProvider, createTheme } from '@mui/material/styles'
 import { render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import ArticleBody from '../index'
+import fs from 'fs'
+import path from 'path'
 
 const headingIds = () =>
   Array.from(document.querySelectorAll('.article-body h1')).map((h) => (h as HTMLElement).id)
@@ -76,5 +78,51 @@ describe('ArticleBody 的 --ab-* 变量桥', () => {
     expect(norm(readVar('--ab-code-bg'))).toBe(norm('rgba(255,255,255,0.07)'))
     expect(readVar('--ab-token-keyword')).toBe('#ff7b72')
     expect(readVar('--ab-token-string')).toBe('#a5d6ff')
+  })
+
+  // 从 CSSOM 里读 emotion 注入的规则文本（<style>.textContent 是空的）
+  const collectCssText = (): string => {
+    const texts: string[] = []
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList | null = null
+      try {
+        rules = sheet.cssRules
+      } catch {
+        continue
+      }
+      for (const rule of Array.from(rules || [])) texts.push(rule.cssText)
+    }
+    return texts.join('\n')
+  }
+
+  // 上面的用例读的是「元素上有没有这个变量」，证明不了 CSS 有没有 var() 去消费它：
+  // CSS 侧单方面改名时那些断言照样绿。这条改成双向夹逼 —— 发出来的名字集合
+  // 必须与被 articleBody.css 消费的名字集合完全相同，任一侧改名都会红。
+  test('发出来的 --ab-* 名字与 articleBody.css 消费的名字一一对应', () => {
+    renderInMode('light')
+
+    const emitted = Array.from(
+      new Set(
+        (collectCssText().match(/--ab-[a-z-]+(?=\s*:)/g) || []).map((s) =>
+          s.replace(/[\s:]+$/, ''),
+        ),
+      ),
+    ).sort()
+
+    const cssText = fs.readFileSync(
+      path.join(__dirname, '..', 'articleBody.css'),
+      'utf8',
+    )
+    const consumed = Array.from(
+      new Set(
+        (cssText.match(/var\(--ab-[a-z-]+\)/g) || []).map((s) =>
+          s.replace(/^var\(/, '').replace(/\)$/, ''),
+        ),
+      ),
+    ).sort()
+
+    // 先确认真的抓到了东西，否则「两个空集相等」会假绿
+    expect(emitted.length).toBeGreaterThan(0)
+    expect(emitted).toEqual(consumed)
   })
 })
