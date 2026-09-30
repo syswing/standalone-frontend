@@ -59,7 +59,8 @@ export function barsToUint8(bars: Float32Array | null | undefined): Uint8Array {
 export interface AnalyserState {
   ctx: AudioContext
   analyser: AnalyserNode
-  data: Uint8Array
+  // 复用的频谱原始 buffer，避免每帧 new Uint8Array 触发 GC
+  freq: Uint8Array
   // 复用的下采样输出 buffer，避免每帧 new Float32Array 触发 GC
   scratch: Float32Array
 }
@@ -142,7 +143,7 @@ export function getOrCreateAnalyser(audio: HTMLAudioElement): AnalyserState | nu
     const state: AnalyserState = {
       ctx,
       analyser,
-      data: new Uint8Array(analyser.frequencyBinCount),
+      freq: new Uint8Array(analyser.frequencyBinCount),
       scratch: new Float32Array(DEFAULT_BAR_COUNT),
     }
     analyserCache.set(audio, state)
@@ -153,9 +154,8 @@ export function getOrCreateAnalyser(audio: HTMLAudioElement): AnalyserState | nu
 }
 
 export function readSpectrum(state: AnalyserState): Float32Array {
-  // 兼容 TS 5.7+ 的 ArrayBufferLike 收窄：传一个 ArrayBuffer-backed 的副本
-  const buf = new Uint8Array(state.data.length)
-  buf.set(state.data)
+  // 复用 freq，避免每帧分配 Uint8Array
+  const buf = state.freq
   state.analyser.getByteFrequencyData(buf)
   // 复用 scratch，避免每帧分配 Float32Array
   const out = state.scratch
@@ -197,4 +197,19 @@ export function attachVisibilityRecovery(
   }
   doc.addEventListener('visibilitychange', onVisible)
   return () => doc.removeEventListener('visibilitychange', onVisible)
+}
+
+// 恢复监听必须与「图」同寿命，而不是与 /music 页面的挂载同寿命：图缓存在
+// WeakMap 里跨路由存活，音乐也就继续在所有页面播放，所以离开 /music 后回到
+// 前台仍需恢复（设计文档的「修复同样全局受益」依赖于此）。
+// 因此只安装一次，且**故意不返回 detach** —— 调用方卸载时不应移除它。
+const recoveryInstalled = new WeakSet<AnalyserState>()
+
+export function installVisibilityRecovery(
+  state: AnalyserState,
+  doc: Document = document,
+): void {
+  if (recoveryInstalled.has(state)) return
+  recoveryInstalled.add(state)
+  attachVisibilityRecovery(state, doc)
 }

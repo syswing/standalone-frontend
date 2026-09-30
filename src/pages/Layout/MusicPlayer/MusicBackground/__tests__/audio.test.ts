@@ -9,6 +9,7 @@ import {
   ensurePlaybackAudioSession,
   getPlaybackAudioSessionType,
   attachVisibilityRecovery,
+  installVisibilityRecovery,
 } from '../audio'
 
 // MockAudioCtx 与还原用的 afterEach 提到文件顶层：本文件两个 describe
@@ -309,5 +310,42 @@ describe('attachVisibilityRecovery', () => {
     document.dispatchEvent(new Event('visibilitychange'))
     expect(resume).not.toHaveBeenCalled()
     detach()
+  })
+})
+
+describe('installVisibilityRecovery（与图同寿命，跨路由不卸载）', () => {
+  const makeDoc = (visibility: string = 'visible') => {
+    const doc = document.implementation.createHTMLDocument('t')
+    Object.defineProperty(doc, 'visibilityState', { configurable: true, value: visibility })
+    return doc
+  }
+
+  test('幂等：重复安装只注册一次，visible 时只 resume 一次', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const doc = makeDoc('hidden')
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'interrupted'
+
+    installVisibilityRecovery(state, doc)
+    installVisibilityRecovery(state, doc)
+
+    Object.defineProperty(doc, 'visibilityState', { configurable: true, value: 'visible' })
+    doc.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+
+  test('不返回 detach：调用方无法卸载它（这正是跨路由仍可恢复的原因）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const doc = makeDoc('hidden')
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'suspended'
+
+    expect(installVisibilityRecovery(state, doc)).toBeUndefined()
+
+    Object.defineProperty(doc, 'visibilityState', { configurable: true, value: 'visible' })
+    doc.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).toHaveBeenCalledTimes(1)
   })
 })

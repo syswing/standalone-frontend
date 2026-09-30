@@ -10,7 +10,7 @@ import {
   readSpectrumOrNull,
   smoothBars,
   barsToUint8,
-  attachVisibilityRecovery,
+  installVisibilityRecovery,
 } from './audio'
 import AudioDebugOverlay from './AudioDebugOverlay'
 import { isAudioDebugEnabled, persistAudioDebugFlag } from './audioDebug'
@@ -116,7 +116,8 @@ const MusicBackground: React.FC = () => {
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
 
-    const detachVisibility = attachVisibilityRecovery(analyserState)
+    // 恢复监听与「图」同寿命：离开 /music 后音乐仍在播，故此处不卸载它。
+    installVisibilityRecovery(analyserState)
 
     // RAF 动画循环
     let bars = new Float32Array(BAR_COUNT) as any
@@ -146,7 +147,6 @@ const MusicBackground: React.FC = () => {
       disposed = true
       cancelAnimationFrame(rafId)
       ro.disconnect()
-      detachVisibility()
       gl.deleteTexture(spectrumTex)
       gl.deleteBuffer(quadBuffer)
       gl.deleteProgram(prog)
