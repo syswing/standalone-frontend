@@ -1,0 +1,231 @@
+.article-body {
+  color: var(--ab-text);
+  font-size: 16px;
+  line-height: 1.75;
+  word-wrap: break-word;
+  padding-block: 24px;
+}
+
+.article-body > *:first-child {
+  margin-top: 0;
+}
+
+.article-body > *:last-child {
+  margin-bottom: 0;
+}
+
+.article-body p {
+  margin: 0 0 16px;
+}
+
+.article-body h1,
+.article-body h2,
+.article-body h3,
+.article-body h4,
+.article-body h5,
+.article-body h6 {
+  position: relative;
+  margin: 0 0 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.article-body h1 {
+  margin-top: 0;
+  font-size: 1.75rem;
+}
+
+.article-body h2 {
+  margin-top: 32px;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--ab-border);
+  font-size: 1.5rem;
+}
+
+.article-body h3 {
+  margin-top: 24px;
+  font-size: 1.25rem;
+}
+
+.article-body h4 {
+  margin-top: 20px;
+  font-size: 1.125rem;
+}
+
+.article-body h5,
+.article-body h6 {
+  margin-top: 20px;
+  font-size: 1rem;
+}
+
+/* 锚点：默认隐形，悬停标题时在左侧浮出 #。1.25em ≈ 20px，落在 ReadingColumn 的
+   横向内边距（≥sm 24px）里；xs 下探出约 4px 也不会被裁，因为不再有 overflow: hidden */
+.article-body .header-anchor {
+  position: absolute;
+  left: -1.25em;
+  color: var(--ab-text-secondary);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.article-body :is(h1, h2, h3, h4, h5, h6):hover .header-anchor {
+  opacity: 1;
+}
+
+.article-body a {
+  color: var(--ab-link);
+  text-decoration: none;
+  text-underline-offset: 0.2rem;
+}
+
+.article-body a:hover {
+  text-decoration: underline;
+}
+
+.article-body a.header-anchor:hover {
+  text-decoration: none;
+}
+
+.article-body img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+.article-body ul,
+.article-body ol {
+  margin: 0 0 16px;
+  padding-left: 2em;
+}
+
+.article-body li + li {
+  margin-top: 0.25em;
+}
+
+.article-body blockquote {
+  margin: 0 0 16px;
+  padding: 0 1em;
+  border-left: 4px solid var(--ab-link);
+  color: var(--ab-text-secondary);
+}
+
+.article-body hr {
+  height: 1px;
+  margin: 0 0 16px;
+  border: 0;
+  background-color: var(--ab-border);
+}
+
+.article-body code {
+  font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  background-color: var(--ab-inline-code-bg);
+}
+
+/* 宽代码块必须自己横向滚动：原来靠 Paper 的 overflow: hidden 裁掉是坏的（内容被截断），
+   去掉卡面后不兜住的话宽 <pre> 会把中间面板顶出横向滚动条 */
+.article-body pre {
+  margin: 0 0 16px;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 0.875em;
+  line-height: 1.7;
+  background-color: var(--ab-code-bg);
+}
+
+.article-body pre code {
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+  background-color: transparent;
+}
+
+/* 宽表格同理：GitHub 的 display:block + overflow-x 做法 */
+.article-body table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+}
+
+.article-body th,
+.article-body td {
+  padding: 6px 13px;
+  border: 1px solid var(--ab-border);
+}
+
+.article-body th {
+  font-weight: 600;
+}
+
+.article-body thead tr {
+  background-color: var(--ab-inline-code-bg);
+}
+
+.article-body tbody tr:nth-child(2n) {
+  background-color: var(--ab-code-bg);
+}
+
+/* highlight.js token 配色：只消费 --ab-token-*，不写死任何亮暗常量 */
+.article-body .hljs-comment,
+.article-body .hljs-quote {
+  color: var(--ab-token-comment);
+}
+
+.article-body .hljs-keyword,
+.article-body .hljs-doctag,
+.article-body .hljs-selector-tag {
+  color: var(--ab-token-keyword);
+}
+
+.article-body .hljs-string,
+.article-body .hljs-regexp,
+.article-body .hljs-addition {
+  color: var(--ab-token-string);
+}
+
+.article-body .hljs-number,
+.article-body .hljs-literal {
+  color: var(--ab-token-number);
+}
+
+.article-body .hljs-title,
+.article-body .hljs-function,
+.article-body .hljs-title.function_ {
+  color: var(--ab-token-title);
+}
+
+.article-body .hljs-attr,
+.article-body .hljs-attribute,
+.article-body .hljs-selector-attr {
+  color: var(--ab-token-attr);
+}
+
+.article-body .hljs-variable,
+.article-body .hljs-template-variable {
+  color: var(--ab-token-variable);
+}
+
+.article-body .hljs-type,
+.article-body .hljs-class,
+.article-body .hljs-title.class_ {
+  color: var(--ab-token-type);
+}
+
+.article-body .hljs-built_in {
+  color: var(--ab-token-built-in);
+}
+
+.article-body .hljs-meta {
+  color: var(--ab-token-meta);
+}
+
+.article-body .hljs-operator,
+.article-body .hljs-punctuation {
+  color: var(--ab-token-operator);
+}
