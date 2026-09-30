@@ -7,11 +7,6 @@ import ArticleContent from '../ArticleContent'
 jest.mock('store/currentBlog', () => ({ setBlogMd: jest.fn() }), { virtual: true })
 jest.mock('components/DeepseekChat', () => () => null, { virtual: true })
 jest.mock('components/ImageViewer', () => () => null, { virtual: true })
-jest.mock(
-  'hooks/useWindowSize',
-  () => ({ __esModule: true, default: () => ({ width: 1280, height: 800 }) }),
-  { virtual: true },
-)
 jest.mock('request/action', () => ({ __esModule: true, default: jest.fn() }), { virtual: true })
 
 jest.mock('react-redux', () => ({
@@ -67,5 +62,13 @@ describe('ArticleContent 头图', () => {
     await waitFor(() => {
       expect(screen.getByText('正文')).toBeInTheDocument()
     })
+  })
+
+  // 回归守卫：卡面（Paper elevation=4）是这次要拆掉的东西，不能偷偷回来
+  test('加载完成后 document 里不再有 MuiPaper', async () => {
+    render(<ArticleContent />)
+
+    await screen.findByTestId('article-cover-banner')
+    expect(document.querySelector('.MuiPaper-root')).toBeNull()
   })
 })
