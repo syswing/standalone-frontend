@@ -73,7 +73,13 @@
       "Bash(command -v uvx)",
       "Bash(CI=true npx --no-install jest zz-probe)",
       "Bash(awk '{print $NF}')",
-      "Bash(bash *)"
+      "Bash(bash *)",
+      "Bash(\"C:/Users/11029/Downloads/superpowers-6.1.1/superpowers-6.1.1/skills/subagent-driven-development/scripts/review-package\" c43c260 *)",
+      "Bash(CI=true npx --no-install jest src/pages/Layout/MusicPlayer/MusicBackground/__tests__/AudioDebugOverlay)",
+      "Bash(echo \"EXIT=$?\")",
+      "Read(//c/tmp/**)",
+      "Bash(grep -oE 'static/js[^\"]{0,40}' live-main.js)",
+      "Bash(grep -oE '\\\\.u=[^,]{0,200}' live-main.js)"
     ]
   }
 }
