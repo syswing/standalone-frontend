@@ -5,9 +5,34 @@ import {
   barsToUint8,
   getOrCreateAnalyser,
   readSpectrum,
-  syncCompanion,
-  retryCompanion,
+  readSpectrumOrNull,
+  ensurePlaybackAudioSession,
+  getPlaybackAudioSessionType,
+  attachVisibilityRecovery,
+  installVisibilityRecovery,
 } from '../audio'
+
+// MockAudioCtx 与还原用的 afterEach 提到文件顶层：本文件两个 describe
+// 都要临时改写 window.AudioContext，共用一个还原钩子避免跨用例污染。
+const orig = (window as any).AudioContext
+
+class MockAudioCtx {
+  state = 'suspended'
+  resume = jest.fn(() => Promise.resolve())
+  destination = {}
+  createMediaElementSource = jest.fn(() => ({ connect: jest.fn() }))
+  createAnalyser = jest.fn(() => ({
+    fftSize: 512,
+    frequencyBinCount: 512,
+    connect: jest.fn(),
+    getByteFrequencyData: jest.fn((arr: Uint8Array) => arr.fill(255)),
+  }))
+}
+
+afterEach(() => {
+  if (orig === undefined) delete (window as any).AudioContext
+  else (window as any).AudioContext = orig
+})
 
 describe('downsampleFrequency', () => {
   test('log 分组把 256 bins 降采样为 4 条，边界正确（bar0=[0,16) 含 255）', () => {
@@ -44,31 +69,6 @@ describe('barsToUint8', () => {
 })
 
 describe('getOrCreateAnalyser / readSpectrum', () => {
-  const orig = (window as any).AudioContext
-
-  class MockAudioCtx {
-    state = 'suspended'
-    resume = jest.fn(() => Promise.resolve())
-    destination = {}
-    createMediaElementSource = jest.fn(() => ({ connect: jest.fn() }))
-    createAnalyser = jest.fn(() => ({
-      fftSize: 512,
-      frequencyBinCount: 512,
-      connect: jest.fn(),
-      getByteFrequencyData: jest.fn((arr: Uint8Array) => arr.fill(255)),
-    }))
-    createGain = jest.fn(() => ({
-      gain: { value: 0 },
-      connect: jest.fn(),
-    }))
-  }
-
-  afterEach(() => {
-    if (orig === undefined) delete (window as any).AudioContext
-    else (window as any).AudioContext = orig
-    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
-  })
-
   test('创建 analyser（fftSize 1024）并按元素缓存；同元素二次调用复用', () => {
     ;(window as any).AudioContext = MockAudioCtx
     const audio = document.createElement('audio')
@@ -88,42 +88,6 @@ describe('getOrCreateAnalyser / readSpectrum', () => {
   test('无 AudioContext 时返回 null', () => {
     ;(window as any).AudioContext = undefined
     expect(getOrCreateAnalyser(document.createElement('audio'))).toBeNull()
-  })
-
-  test('后台挂起后回到前台：visibilitychange 恢复 suspended context（可重复触发）', () => {
-    ;(window as any).AudioContext = MockAudioCtx
-    const audio = document.createElement('audio')
-    const state = getOrCreateAnalyser(audio)!
-    const resume = (state.ctx as any).resume
-
-    // 页面隐藏（后台）时不恢复
-    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
-    document.dispatchEvent(new Event('visibilitychange'))
-    expect(resume).not.toHaveBeenCalled()
-
-    // 回到前台：恢复一次
-    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
-    document.dispatchEvent(new Event('visibilitychange'))
-    expect(resume).toHaveBeenCalledTimes(1)
-
-    // 再次隐藏再前台：每次都恢复（非一次性）
-    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
-    document.dispatchEvent(new Event('visibilitychange'))
-    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
-    document.dispatchEvent(new Event('visibilitychange'))
-    expect(resume).toHaveBeenCalledTimes(2)
-  })
-
-  test('context 已 running 时回到前台不重复 resume', () => {
-    ;(window as any).AudioContext = MockAudioCtx
-    const audio = document.createElement('audio')
-    const state = getOrCreateAnalyser(audio)!
-    const resume = (state.ctx as any).resume
-    ;(state.ctx as any).state = 'running'
-
-    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
-    document.dispatchEvent(new Event('visibilitychange'))
-    expect(resume).not.toHaveBeenCalled()
   })
 
   test('suspended context 在首次 play 时 resume 一次（{ once: true } 不重复触发）', () => {
@@ -180,116 +144,208 @@ describe('getOrCreateAnalyser / readSpectrum', () => {
   })
 })
 
-describe('syncCompanion / retryCompanion', () => {
-  const setPlaying = (el: HTMLAudioElement) => {
-    Object.defineProperty(el, 'paused', { configurable: true, value: false })
+describe('audioSession（iOS 后台播放声明）', () => {
+  const nav = navigator as any
+
+  afterEach(() => {
+    delete nav.audioSession
+  })
+
+  test('存在 navigator.audioSession 时 ensurePlaybackAudioSession 写入 playback', () => {
+    nav.audioSession = { type: 'auto' }
+    ensurePlaybackAudioSession()
+    expect(nav.audioSession.type).toBe('playback')
+    expect(getPlaybackAudioSessionType()).toBe('playback')
+  })
+
+  test('不存在 navigator.audioSession 时不抛错，类型返回 null', () => {
+    delete nav.audioSession
+    expect(() => ensurePlaybackAudioSession()).not.toThrow()
+    expect(getPlaybackAudioSessionType()).toBeNull()
+  })
+
+  test('type 只读（赋值抛错）时不向上抛', () => {
+    nav.audioSession = {
+      get type() {
+        return 'auto'
+      },
+      set type(_v: string) {
+        throw new Error('readonly')
+      },
+    }
+    expect(() => ensurePlaybackAudioSession()).not.toThrow()
+    expect(getPlaybackAudioSessionType()).toBe('auto')
+  })
+
+  test('创建 analyser 时会声明 playback（不可逆路由的同一步）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    nav.audioSession = { type: 'auto' }
+    getOrCreateAnalyser(document.createElement('audio'))
+    expect(nav.audioSession.type).toBe('playback')
+  })
+})
+
+describe("非标准 'interrupted' 状态的恢复", () => {
+  test('interrupted 时 play 事件会 resume', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    const state = getOrCreateAnalyser(audio)!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'interrupted'
+
+    audio.dispatchEvent(new Event('play'))
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+
+  test('已在播放 + interrupted：下一个 click 手势恢复（只一次）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    Object.defineProperty(audio, 'paused', { configurable: true, value: false })
+    Object.defineProperty(audio, 'currentTime', { configurable: true, value: 5 })
+
+    const state = getOrCreateAnalyser(audio)!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'interrupted'
+
+    expect(resume).not.toHaveBeenCalled()
+    document.dispatchEvent(new Event('click'))
+    expect(resume).toHaveBeenCalledTimes(1)
+    document.dispatchEvent(new Event('click'))
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+
+  test('closed 状态也视为需要恢复', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const audio = document.createElement('audio')
+    const state = getOrCreateAnalyser(audio)!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'closed'
+
+    audio.dispatchEvent(new Event('play'))
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('readSpectrumOrNull', () => {
+  test('running 时返回真实条高', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    ;(state.ctx as any).state = 'running'
+    const bars = readSpectrumOrNull(state)
+    expect(bars).not.toBeNull()
+    expect(bars!).toHaveLength(DEFAULT_BAR_COUNT)
+    expect(bars![0]).toBeCloseTo(1, 5)
+  })
+
+  test("suspended / interrupted / closed 一律返回 null", () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    for (const s of ['suspended', 'interrupted', 'closed']) {
+      ;(state.ctx as any).state = s
+      expect(readSpectrumOrNull(state)).toBeNull()
+    }
+  })
+})
+
+describe('attachVisibilityRecovery', () => {
+  const setVisibility = (v: string) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: v })
   }
-  const setPaused = (el: HTMLAudioElement) => {
-    Object.defineProperty(el, 'paused', { configurable: true, value: true })
+
+  afterEach(() => {
+    setVisibility('visible')
+    delete (navigator as any).audioSession
+  })
+
+  test('回到 visible 时恢复非 running 的 context 并重申 playback', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const nav = navigator as any
+
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    // 必须在创建 analyser 之后再设置 'auto'：getOrCreateAnalyser 自身会调用
+    // ensurePlaybackAudioSession() 把 type 写成 'playback'。若提前设置，这条断言
+    // 会被建图那一步"预置"成功，无法验证 onVisible 是否真的重申了 playback。
+    // 此刻 audioSession 仍是 undefined，建图时的声明是 no-op。
+    nav.audioSession = { type: 'auto' }
+
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'interrupted'
+
+    const detach = attachVisibilityRecovery(state)
+
+    setVisibility('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).not.toHaveBeenCalled()
+
+    setVisibility('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).toHaveBeenCalledTimes(1)
+    expect(nav.audioSession.type).toBe('playback')
+
+    detach()
+  })
+
+  test('detach 之后不再响应', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'suspended'
+
+    const detach = attachVisibilityRecovery(state)
+    detach()
+
+    setVisibility('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).not.toHaveBeenCalled()
+  })
+
+  test('running 时回到 visible 不调 resume', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'running'
+
+    const detach = attachVisibilityRecovery(state)
+    setVisibility('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).not.toHaveBeenCalled()
+    detach()
+  })
+})
+
+describe('installVisibilityRecovery（与图同寿命，跨路由不卸载）', () => {
+  const makeDoc = (visibility: string = 'visible') => {
+    const doc = document.implementation.createHTMLDocument('t')
+    Object.defineProperty(doc, 'visibilityState', { configurable: true, value: visibility })
+    return doc
   }
-  const stubPlay = (el: HTMLAudioElement, onPlay?: () => void) => {
-    const play = jest.fn(() => {
-      onPlay?.()
-      return Promise.resolve()
-    })
-    Object.defineProperty(el, 'play', { configurable: true, value: play })
-    return play
-  }
-  const stubPause = (el: HTMLAudioElement) => {
-    const pause = jest.fn()
-    Object.defineProperty(el, 'pause', { configurable: true, value: pause })
-    return pause
-  }
 
-  test('主元素暂停 → 伴播元素跟随暂停', () => {
-    const main = document.createElement('audio')
-    const companion = document.createElement('audio')
-    const pause = stubPause(companion)
-    setPlaying(companion)
-    syncCompanion(main, companion)
-    expect(pause).toHaveBeenCalled()
+  test('幂等：重复安装只注册一次，visible 时只 resume 一次', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const doc = makeDoc('hidden')
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'interrupted'
+
+    installVisibilityRecovery(state, doc)
+    installVisibilityRecovery(state, doc)
+
+    Object.defineProperty(doc, 'visibilityState', { configurable: true, value: 'visible' })
+    doc.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).toHaveBeenCalledTimes(1)
   })
 
-  test('主元素播放中 → 伴播元素启动一次 play（startAttempted 抑制每帧重试）', () => {
-    const main = document.createElement('audio')
-    const companion = document.createElement('audio')
-    main.src = 'http://localhost/1.mp3'
-    companion.src = main.src
-    setPlaying(main)
-    const play = stubPlay(companion)
-    syncCompanion(main, companion)
-    expect(play).toHaveBeenCalledTimes(1)
-    // 再次同步（模拟下一帧）不重复 play
-    syncCompanion(main, companion)
-    expect(play).toHaveBeenCalledTimes(1)
-  })
+  test('不返回 detach：调用方无法卸载它（这正是跨路由仍可恢复的原因）', () => {
+    ;(window as any).AudioContext = MockAudioCtx
+    const doc = makeDoc('hidden')
+    const state = getOrCreateAnalyser(document.createElement('audio'))!
+    const resume = (state.ctx as any).resume
+    ;(state.ctx as any).state = 'suspended'
 
-  test('play 成功后清除标记：暂停后再启动允许重新 play', () => {
-    const main = document.createElement('audio')
-    const companion = document.createElement('audio')
-    main.src = 'http://localhost/1.mp3'
-    companion.src = main.src
-    setPlaying(main)
-    const play = stubPlay(companion, () => setPlaying(companion))
-    syncCompanion(main, companion) // 首次 play 成功 → companion.paused=false
-    expect(play).toHaveBeenCalledTimes(1)
-    syncCompanion(main, companion) // 下一帧：companion 播放中 → 清除 startAttempted
-    setPaused(companion) // 模拟之后被暂停（如 iOS 后台回来）
-    syncCompanion(main, companion)
-    expect(play).toHaveBeenCalledTimes(2)
-  })
+    expect(installVisibilityRecovery(state, doc)).toBeUndefined()
 
-  test('换曲：同步 src 与 currentTime', () => {
-    const main = document.createElement('audio')
-    const companion = document.createElement('audio')
-    setPlaying(main)
-    main.src = 'http://localhost/2.mp3'
-    main.currentTime = 30
-    companion.src = 'http://localhost/1.mp3'
-    companion.currentTime = 5
-    setPlaying(companion)
-    syncCompanion(main, companion)
-    expect(companion.src).toBe(main.src)
-    expect(companion.currentTime).toBe(30)
-  })
-
-  test('漂移超过 0.5s 校正位置', () => {
-    const main = document.createElement('audio')
-    const companion = document.createElement('audio')
-    setPlaying(main)
-    setPlaying(companion)
-    main.src = 'http://localhost/1.mp3'
-    companion.src = main.src
-    main.currentTime = 11
-    companion.currentTime = 10
-    syncCompanion(main, companion)
-    expect(companion.currentTime).toBe(11)
-  })
-
-  test('主元素播放中但伴播无 src：不调用 play', () => {
-    const main = document.createElement('audio')
-    const companion = document.createElement('audio')
-    setPlaying(main)
-    const play = stubPlay(companion)
-    syncCompanion(main, companion)
-    expect(play).not.toHaveBeenCalled()
-  })
-
-  test('retryCompanion 清除被拦截标记并重试 play', () => {
-    const main = document.createElement('audio')
-    const companion = document.createElement('audio')
-    main.src = 'http://localhost/1.mp3'
-    companion.src = main.src
-    setPlaying(main)
-    const play = jest.fn(() => Promise.reject(new Error('blocked by autoplay policy')))
-    Object.defineProperty(companion, 'play', { configurable: true, value: play })
-    syncCompanion(main, companion) // 非手势被拦截 → 标记
-    expect(play).toHaveBeenCalledTimes(1)
-    // 直接再同步不会重试
-    syncCompanion(main, companion)
-    expect(play).toHaveBeenCalledTimes(1)
-    // 用户手势内 retry → 重试
-    retryCompanion(main, companion)
-    expect(play).toHaveBeenCalledTimes(2)
+    Object.defineProperty(doc, 'visibilityState', { configurable: true, value: 'visible' })
+    doc.dispatchEvent(new Event('visibilitychange'))
+    expect(resume).toHaveBeenCalledTimes(1)
   })
 })

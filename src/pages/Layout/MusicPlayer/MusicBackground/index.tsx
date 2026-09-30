@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Box } from '@mui/material'
 import { useAudio } from 'contexts/AudioContext'
 import spectrumVS from '../shaders/spectrum.vs'
@@ -7,15 +7,18 @@ import {
   DEFAULT_BAR_COUNT,
   SMOOTH_DECAY,
   getOrCreateAnalyser,
-  readSpectrum,
+  readSpectrumOrNull,
   smoothBars,
   barsToUint8,
-  syncCompanion,
-  retryCompanion,
+  installVisibilityRecovery,
 } from './audio'
-import type { AnalyserState } from './audio'
+import AudioDebugOverlay from './AudioDebugOverlay'
+import { isAudioDebugEnabled, persistAudioDebugFlag } from './audioDebug'
 
 const BAR_COUNT = DEFAULT_BAR_COUNT
+
+// 复用：context 不可用时喂这个，让 smoothBars 走平滑回落而不是瞬间归零
+const ZEROS = new Float32Array(BAR_COUNT)
 
 function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type)
@@ -46,30 +49,24 @@ function createProgram(gl: WebGLRenderingContext, vs: string, ps: string): WebGL
 }
 
 const MusicBackground: React.FC = () => {
-  const { audioRef, isMusicPlaying } = useAudio()
+  const { audioRef } = useAudio()
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  // isMusicPlaying 用 ref 保存最新值供 RAF/ensureAnalyser 读取：放进 effect 依赖
-  // 会让每次播放/暂停都重建整条伴播链路（新建 companion + AudioContext），故不可取。
-  const isMusicPlayingRef = useRef(isMusicPlaying)
-  isMusicPlayingRef.current = isMusicPlaying
+  const [debugOn] = useState(() => isAudioDebugEnabled(window.location.search))
+  useEffect(() => {
+    if (debugOn) persistAudioDebugFlag(window.location.search)
+  }, [debugOn])
 
   useEffect(() => {
     const canvas = canvasRef.current
     const audio = audioRef.current
     if (!canvas || !audio) return
 
-    // 伴播元素只向 analyser 供数（gain(0) 静音，不可听）。主元素保持直连扬声器，
-    // iOS 锁屏/后台仍能出声；伴播元素锁屏被挂起静音也无妨——我们只需要它的频谱数据。
-    const companion = document.createElement('audio')
-    companion.preload = 'auto'
-    if (audio.src) {
-      companion.src = audio.src
-      companion.currentTime = audio.currentTime
-    }
-
     const gl = (canvas.getContext('webgl') ||
       canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null
     if (!gl) return
+
+    const analyserState = getOrCreateAnalyser(audio)
+    if (!analyserState) return
 
     let disposed = false
 
@@ -119,38 +116,11 @@ const MusicBackground: React.FC = () => {
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
 
-    // 伴播元素只向 analyser 供数，须经 gain(0) 静音后才可 play（否则会产生可听的
-    // 双倍声音）。因此 analyser 必须在主元素出声（isMusicPlaying）时才创建：既避免
-    // 挂载即建 AudioContext（iOS 无手势时 suspended、白耗资源），也保证首次创建
-    // 落在用户手势（播放）内；主元素未出声时伴播元素绝不可听。
-    let analyserState: AnalyserState | null = null
-    const ensureAnalyser = (): AnalyserState | null => {
-      if (!analyserState && isMusicPlayingRef.current) analyserState = getOrCreateAnalyser(companion)
-      return analyserState
-    }
-
-    // 主元素状态驱动伴播元素：播放/暂停/跳转/结束即时同步。
-    const sync = () => {
-      if (!ensureAnalyser()) return
-      syncCompanion(audio, companion)
-    }
-    audio.addEventListener('play', sync)
-    audio.addEventListener('pause', sync)
-    audio.addEventListener('seeked', sync)
-    audio.addEventListener('ended', sync)
-
-    // iOS 自动播放策略：非手势触发的 play() 会被拒。在下一个用户手势内清除
-    // "被拦截"标记并补播一次（同一手势内 getOrCreateAnalyser 也会 resume ctx）。
-    const onGesture = () => {
-      if (!ensureAnalyser()) return
-      retryCompanion(audio, companion)
-    }
-    document.addEventListener('pointerdown', onGesture)
-    document.addEventListener('click', onGesture)
+    // 恢复监听与「图」同寿命：离开 /music 后音乐仍在播，故此处不卸载它。
+    installVisibilityRecovery(analyserState)
 
     // RAF 动画循环
-    let bars = new Float32Array(BAR_COUNT)
-    const zeroBars = new Float32Array(BAR_COUNT)
+    let bars = new Float32Array(BAR_COUNT) as any
     const start = performance.now()
     let rafId = 0
 
@@ -158,17 +128,7 @@ const MusicBackground: React.FC = () => {
       if (disposed) return
       rafId = requestAnimationFrame(draw)
 
-      // 未出声/无 analyser 时不启动伴播，画空条（颜色继续呼吸）。用 isMusicPlaying
-      // 判断是否在出声：paused 在缓冲/加载时已可能为 false，此时伴播位置与主元素
-      // 不对齐，谱条节奏会与可闻声音错位。
-      ensureAnalyser()
-      let target: Float32Array
-      if (analyserState && isMusicPlayingRef.current) {
-        syncCompanion(audio, companion)
-        target = readSpectrum(analyserState)
-      } else {
-        target = zeroBars
-      }
+      const target = readSpectrumOrNull(analyserState) ?? ZEROS
       bars = smoothBars(target, bars, SMOOTH_DECAY)
 
       gl.activeTexture(gl.TEXTURE0)
@@ -187,15 +147,6 @@ const MusicBackground: React.FC = () => {
       disposed = true
       cancelAnimationFrame(rafId)
       ro.disconnect()
-      audio.removeEventListener('play', sync)
-      audio.removeEventListener('pause', sync)
-      audio.removeEventListener('seeked', sync)
-      audio.removeEventListener('ended', sync)
-      document.removeEventListener('pointerdown', onGesture)
-      document.removeEventListener('click', onGesture)
-      companion.pause()
-      companion.removeAttribute('src')
-      companion.load()
       gl.deleteTexture(spectrumTex)
       gl.deleteBuffer(quadBuffer)
       gl.deleteProgram(prog)
@@ -203,20 +154,23 @@ const MusicBackground: React.FC = () => {
   }, [audioRef])
 
   return (
-    <Box
-      component="canvas"
-      ref={canvasRef}
-      sx={{
-        position: 'fixed',
-        left: 10,
-        right: 0,
-        bottom: 0,
-        width: '100%',
-        height: 200,
-        zIndex: 1,
-        pointerEvents: 'none',
-      }}
-    />
+    <>
+      <Box
+        component="canvas"
+        ref={canvasRef}
+        sx={{
+          position: 'fixed',
+          left: 10,
+          right: 0,
+          bottom: 0,
+          width: '100%',
+          height: 200,
+          zIndex: 1,
+          pointerEvents: 'none',
+        }}
+      />
+      {debugOn && <AudioDebugOverlay />}
+    </>
   )
 }
 

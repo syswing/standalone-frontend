@@ -204,6 +204,64 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setCurrentTrackIndex((prev) => (prev === 0 ? playlist.length - 1 : prev - 1))
   }
 
+  // MediaSession 的回调不能直接闭包捕获渲染期函数：它们分支依赖
+  // isMusicPlaying 等状态，注册一次后会读到过期值。用 ref 转发最新引用。
+  const mediaActionsRef = useRef({ playNext, playPrevious })
+  useEffect(() => {
+    mediaActionsRef.current = { playNext, playPrevious }
+  })
+
+  // 锁屏/系统媒体面板的播放控制
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    const ms = navigator.mediaSession
+    const setHandler = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler | null,
+    ) => {
+      try {
+        ms.setActionHandler(action, handler)
+      } catch {
+        // 个别 action 在部分浏览器不受支持，忽略
+      }
+    }
+
+    setHandler('play', () => {
+      const el = audioRef.current
+      if (el) void el.play().catch(() => undefined)
+    })
+    setHandler('pause', () => {
+      audioRef.current?.pause()
+    })
+    setHandler('previoustrack', () => mediaActionsRef.current.playPrevious())
+    setHandler('nexttrack', () => mediaActionsRef.current.playNext())
+
+    return () => {
+      setHandler('play', null)
+      setHandler('pause', null)
+      setHandler('previoustrack', null)
+      setHandler('nexttrack', null)
+    }
+  }, [])
+
+  // 锁屏显示歌名与封面。Track 没有 artist 字段，不编造。
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    if (typeof MediaMetadata === 'undefined') return
+    navigator.mediaSession.metadata = currentTrack
+      ? new MediaMetadata({
+          title: currentTrack.title,
+          artwork: [{ src: currentTrack.cover, sizes: '300x300' }],
+        })
+      : null
+  }, [currentTrack])
+
+  // 锁屏按钮状态与本页同步
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    navigator.mediaSession.playbackState = isMusicPlaying ? 'playing' : 'paused'
+  }, [isMusicPlaying])
+
   return (
     <AudioContext.Provider
       value={{

@@ -17,7 +17,7 @@ import action from '../../../request/action'
 import { useDispatch, useSelector } from 'react-redux'
 import { setBlogList } from '../../../store/blogList'
 import { useNavigate, useOutlet, Outlet } from 'react-router-dom'
-import dayjs from 'dayjs'
+import { resolveBlogCover, getBlogDate, formatBlogDate } from '../../../utils/blog'
 import { styled } from '@mui/material/styles'
 import CommentList from './CommentList'
 import { debounce } from 'lodash'
@@ -128,10 +128,6 @@ const Articles = () => {
     )
   }
 
-  const getBlogDate = (blog: any) => {
-    return blog.create_time || blog.createdAt || blog.create_at || blog.date || blog.publish_time || blog.tables?.[0]?.rows?.[0]
-  }
-
   // Filter articles by search text and tags
   const filteredArticles = useMemo(() => {
     let list = blogList
@@ -169,35 +165,10 @@ const Articles = () => {
     blogList.forEach((blog: any) => {
       const key = blog.id ?? blog.name
       if (key == null) return
-      let url: string
-      if (blog.main_pic_id) {
-        url = `/api/picture/getPicById?id=${blog.main_pic_id}`
-      } else if (blog.tables?.[2]?.rows?.[2]) {
-        url = `/api/picture/getPicById?id=${blog.tables[2].rows[2]}`
-      } else {
-        url = `https://t.alcy.cc/pc?r=${Math.random()}`
-      }
-      map.set(key, url)
+      map.set(key, resolveBlogCover(blog))
     })
     return map
   }, [blogList])
-
-  const formatDate = (date: any) => {
-    let dateStr = ''
-    if(Array.isArray(date)) {
-      return date[0]
-    }else{
-      dateStr = String(date)
-    }
-    if (!date) return null
-    const d = dayjs(date)
-    if (d.isValid()) return d.format('YYYY-MM-DD')
-    // 尝试常见格式
-    const cleaned = String(date).trim()
-    const parsed = dayjs(cleaned, ['YYYY-MM-DD', 'YYYY-M-D', 'YYYY/MM/DD', 'YYYY/M/D', 'YYYY年M月D日'])
-    if (parsed.isValid()) return parsed.format('YYYY-MM-DD')
-    return null
-  }
 
   const getBlogImage = useCallback((blog: any) => {
     const key = blog.id ?? blog.name
@@ -481,9 +452,9 @@ const Articles = () => {
                         gap: 2,
                       }}
                     >
-                      {formatDate(getBlogDate(blog)) ? (
+                      {formatBlogDate(getBlogDate(blog)) ? (
                         <Typography variant="caption" color="text.secondary">
-                          {formatDate(getBlogDate(blog))}
+                          {formatBlogDate(getBlogDate(blog))}
                         </Typography>
                       ) : (
                         <Typography variant="caption" color="text.disabled">
