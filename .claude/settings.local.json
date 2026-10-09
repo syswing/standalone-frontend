@@ -79,7 +79,20 @@
       "Bash(echo \"EXIT=$?\")",
       "Read(//c/tmp/**)",
       "Bash(grep -oE 'static/js[^\"]{0,40}' live-main.js)",
-      "Bash(grep -oE '\\\\.u=[^,]{0,200}' live-main.js)"
+      "Bash(grep -oE '\\\\.u=[^,]{0,200}' live-main.js)",
+      "Bash(npm view *)",
+      "Bash(sed -n '1,20p' src/routes/routes.tsx)",
+      "Bash(sed -n '1,80p' package.json)",
+      "Bash(sed -n '/\"jest\"/,/^  }/p' package.json)",
+      "Bash(cat src/pages/Dashboard/Articles/__tests__/ArticleCoverBanner.test.tsx)",
+      "Bash(mkdir -p \"/c/Users/11029/AppData/Local/Temp/article-body-shots\")",
+      "Bash(mkdir -p \"/c/Users/11029/AppData/Local/Temp/cdp-article-body\")",
+      "Bash(\"/c/Program Files/Google/Chrome/Application/chrome.exe\" --headless=new --remote-debugging-port=9222 --user-data-dir=\"C:/Users/11029/AppData/Local/Temp/cdp-article-body\" --window-size=1440,900 --no-first-run --no-default-browser-check \"http://localhost:7777/articles/%E6%A0%91%E8%8E%93%E6%B4%BE%E5%92%8C%E6%88%91%E7%9A%84blog%EF%BC%88%E4%BA%8C%EF%BC%89\")",
+      "Bash(echo \"launched pid $!\")",
+      "Bash(/c/Program Files/Google/Chrome/Application/chrome.exe *)",
+      "Bash(taskkill //F //IM chrome.exe //FI \"WINDOWTITLE eq *\")",
+      "Bash(powershell -NoProfile -Command 'Get-CimInstance Win32_Process -Filter \"Name='\\\\''chrome.exe'\\\\''\" | Where-Object { $_.CommandLine -like '\\\\''*cdp-profile-fix*'\\\\'' } | ForEach-Object { Write-Output \\('\\\\''killing PID '\\\\'' + $_.ProcessId\\); Stop-Process -Id $_.ProcessId -Force }')",
+      "Bash(powershell -NoProfile -Command '\\(Get-CimInstance Win32_Process -Filter \"Name='\\\\''chrome.exe'\\\\''\" | Where-Object { $_.CommandLine -like '\\\\''*cdp-profile-fix*'\\\\'' }\\).Count')"
     ]
   }
 }

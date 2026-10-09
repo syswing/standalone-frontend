@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const JavaScriptObfuscator = require("javascript-obfuscator");
 
-const h5Dir = path.join(__dirname, "dist");
+const h5Dir = path.join(__dirname, "build");
 
 function findJsFiles(dir) {
   let results = [];

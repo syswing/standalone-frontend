@@ -3,9 +3,15 @@ import AvatarImg from '@/images/WechatIMG115.jpeg'
 import { useSelector, useDispatch } from 'react-redux'
 import Quote from '../../../components/Quote'
 import BounceAvatar from '../../../components/BounceAvatar'
-import { Card, Box, Typography, Stack, Divider, Chip, IconButton, useMediaQuery, useTheme } from '@mui/material'
+import { Card, Box, Typography, Stack, Divider, Chip, IconButton, useMediaQuery, useTheme, type SxProps, type Theme } from '@mui/material'
 import { Cake, School, Code, ArrowBackIosNew, ArrowForwardIos } from '@mui/icons-material'
 import { setCurrentPic } from 'store/bingPic'
+
+// ChipRoot 给 .MuiChip-icon 单独设了 color，root 的 color 只被 label 继承，所以 icon 要显式覆盖
+const chipSx: SxProps<Theme> = {
+  color: '#fff',
+  '& .MuiChip-icon': { color: '#fff' },
+}
 
 const About = ({ bingPic }) => {
   const currentPic = useSelector((state: any) => state.bingPicSliceReducer.current)
@@ -52,28 +58,22 @@ const About = ({ bingPic }) => {
           >
             <Chip
               icon={<Cake />}
-              sx={{
-               color: '#fff'
-              }}
+              sx={chipSx}
               label="96年"
               variant="outlined"
               size="small"
             />
             <Chip
               icon={<School />}
-              sx={{
-               color: '#fff'
-              }}
-              label="毕业于杭电"
+              sx={chipSx}
+              label="18年毕业于杭电"
               variant="outlined"
               size="small"
             />
             <Chip
               icon={<Code />}
-              sx={{
-               color: '#fff'
-              }}
-              label="7年+ 前端开发"
+              sx={chipSx}
+              label="全栈开发"
               variant="outlined"
               size="small"
             />
