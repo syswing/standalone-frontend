@@ -6,19 +6,10 @@ precision mediump float;
 #endif
 
 uniform vec2 u_resolution;
-uniform vec2 u_mouse;
 uniform float u_time;
 
 vec2 random2( vec2 p ) {
     return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);
-}
-
-// 1D smooth value noise: bends the band phase so the bands aren't ruler-straight.
-float hash1(float n) { return fract(sin(n) * 43758.5453123); }
-float noise1(float x) {
-    float i = floor(x);
-    float f = fract(x);
-    return mix(hash1(i), hash1(i + 1.0), f * f * (3.0 - 2.0 * f));
 }
 
 void main() {
@@ -58,7 +49,8 @@ void main() {
     }
 
     // Draw the min distance (distance field)
-    color += m_dist;
+    // 抬底：细胞暗部不再沉到纯黑。0.0 = 原来的纯黑；调大整体变亮、对比变软。
+    color += mix(0.25, 1.0, m_dist);
 
     // Show isolines
     // color -= step(.7,abs(sin(27.0*m_dist)))*.5;
