@@ -62,6 +62,7 @@ const PanelShader: React.FC = () => {
     // 时间按「实际播放时长」累加：暂停期间不累积，恢复后不跳变。
     let elapsed = 0
     let lastTs = performance.now()
+    let running = false
 
     const frame = (now: number) => {
       if (disposed) return
@@ -73,17 +74,22 @@ const PanelShader: React.FC = () => {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     }
     const start = () => {
+      if (running) return
+      running = true
       lastTs = performance.now()
       rafId = requestAnimationFrame(frame)
     }
-    const stop = () => cancelAnimationFrame(rafId)
+    const stop = () => {
+      running = false
+      cancelAnimationFrame(rafId)
+    }
 
     const onVisibility = () => {
       if (document.hidden) stop()
       else start()
     }
     document.addEventListener('visibilitychange', onVisibility)
-    start()
+    if (!document.hidden) start()
 
     return () => {
       disposed = true

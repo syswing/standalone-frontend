@@ -20,7 +20,11 @@ export function createProgram(gl: WebGLRenderingContext, vs: string, ps: string)
   gl.attachShader(prog, vsh)
   gl.attachShader(prog, fsh)
   gl.linkProgram(prog)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+  const linked = gl.getProgramParameter(prog, gl.LINK_STATUS)
+  // 链接完成后着色器对象即可释放，program 已保留编译结果；无论成功失败都删除以免泄漏。
+  gl.deleteShader(vsh)
+  gl.deleteShader(fsh)
+  if (!linked) {
     const log = gl.getProgramInfoLog(prog)
     throw new Error(`Program link error: ${log}`)
   }
