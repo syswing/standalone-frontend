@@ -3,7 +3,6 @@ import { Box, Grid, Typography, Drawer, Button } from '@mui/material'
 import KeyboardTab from '@mui/icons-material/KeyboardTab'
 import Calendar from 'components/Calendar'
 import About from 'pages/Dashboard/About'
-import PanelShader from './PanelShader'
 
 const MarkdownToc = lazy(() => import('pages/Dashboard/Articles/MarkdownToc'))
 
@@ -90,7 +89,6 @@ const RightPanel: React.FC<RightPanelProps> = ({
         backgroundPosition: isMiddleCollapsed ? 'center' : 'right center',
         backgroundRepeat: 'no-repeat',
         position: 'relative',
-        isolation: 'isolate',
         transition: 'width 0.3s ease-in-out, background-size 0.3s ease-in-out, background-position 0.3s ease-in-out',
       }}
     >
@@ -102,20 +100,21 @@ const RightPanel: React.FC<RightPanelProps> = ({
           right: 0,
           bottom: 0,
           backgroundColor: isMiddleCollapsed
-            ? 'rgba(0, 0, 0, 0.3)'
+            ? isDarkMode
+              ? 'rgba(0, 0, 0, 0.3)'
+              : 'rgba(0, 0, 0, 0.3)'
             : isDarkMode
-              ? 'rgba(0, 0, 0, 0.5)'
-              : 'rgba(255, 255, 255, 0.4)',
+              ? 'rgba(0, 0, 0, 0.75)'
+              : 'rgba(255, 255, 255, 0.85)',
           backdropFilter: isMiddleCollapsed ? 'none' : 'blur(2px)',
           transition: 'background-color 0.3s ease-in-out',
         }}
       />
-      <PanelShader />
       <Box
         className="primary-scrollbar"
         style={{
           position: 'relative',
-          zIndex: 2,
+          zIndex: 1,
           padding: '20px',
           height: '100%',
           overflowY: 'auto',

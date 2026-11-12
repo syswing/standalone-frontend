@@ -2,7 +2,6 @@ import React from 'react'
 import { Box, Drawer, IconButton, Tooltip } from '@mui/material'
 import { Pause, MusicNote, Brightness4, Brightness7, KeyboardTab } from '@mui/icons-material'
 import NavBar from './NavBar'
-import PanelShader from './PanelShader'
 
 interface LeftPanelProps {
   isMobile: boolean
@@ -123,7 +122,6 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
         backgroundPosition: 'left center',
         backgroundRepeat: 'no-repeat',
         position: 'relative',
-        isolation: 'isolate',
         transition: 'width 0.3s ease-in-out, background-size 0.3s ease-in-out, background-position 0.3s ease-in-out',
       }}
     >
@@ -134,12 +132,11 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.4)',
+          backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.75)' : 'rgba(255, 255, 255, 0.85)',
           backdropFilter: 'blur(2px)',
           transition: 'background-color 0.3s ease-in-out',
         }}
       />
-      <PanelShader />
     </Box>
   )
 }
