@@ -1,4 +1,4 @@
-import { resolveBlogCover, getBlogDate, formatBlogDate } from '../blog'
+import { resolveBlogCover, getBlogDate, formatBlogDate, getBlogTime } from '../blog'
 
 describe('resolveBlogCover', () => {
   test('优先用 main_pic_id', () => {
@@ -29,8 +29,26 @@ describe('getBlogDate', () => {
     expect(getBlogDate({ tables: [{ rows: ['2026-09-28'] }] })).toBe('2026-09-28')
   })
 
+  test('md 文件取第一张表首行首列，而不是整行', () => {
+    const blog = { tables: [{ rows: [['2026-11-27', 'csy 炒股笔记', '炒股']] }] }
+    expect(getBlogDate(blog)).toBe('2026-11-27')
+  })
+
   test('全都没有时返回 undefined', () => {
     expect(getBlogDate({})).toBeUndefined()
+  })
+})
+
+describe('getBlogTime', () => {
+  test('按日期返回可比较的时间戳', () => {
+    const early = getBlogTime({ create_at: '2026-11-26T00:00:00.000Z' })
+    const late = getBlogTime({ create_at: '2026-11-27T00:00:00.000Z' })
+    expect(late).toBeGreaterThan(early)
+  })
+
+  test('日期无法解析时返回 0，避免 NaN 让排序失效', () => {
+    expect(getBlogTime({})).toBe(0)
+    expect(getBlogTime({ create_at: '不是日期' })).toBe(0)
   })
 })
 

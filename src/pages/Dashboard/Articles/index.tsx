@@ -17,7 +17,7 @@ import action from '../../../request/action'
 import { useDispatch, useSelector } from 'react-redux'
 import { setBlogList } from '../../../store/blogList'
 import { useNavigate, useOutlet, Outlet } from 'react-router-dom'
-import { resolveBlogCover, getBlogDate, formatBlogDate } from '../../../utils/blog'
+import { resolveBlogCover, getBlogDate, formatBlogDate, getBlogTime } from '../../../utils/blog'
 import { styled } from '@mui/material/styles'
 import CommentList from './CommentList'
 import { debounce } from 'lodash'
@@ -152,11 +152,7 @@ const Articles = () => {
       })
     }
 
-    return [...list].sort((a, b) => {
-      const dateA = new Date(getBlogDate(a))
-      const dateB = new Date(getBlogDate(b))
-      return dateB.getTime() - dateA.getTime()
-    })
+    return [...list].sort((a, b) => getBlogTime(b) - getBlogTime(a))
   }, [blogList, searchText, selectedTags])
 
   // 每篇文章的稳定图片 URL，按 blogList 缓存一次；列表重拉时才重新随机 fallback 图
