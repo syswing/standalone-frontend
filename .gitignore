@@ -28,3 +28,4 @@ yarn-error.log*
 /src/md/**/*.md
 .superpowers
 .claude
+/docs
