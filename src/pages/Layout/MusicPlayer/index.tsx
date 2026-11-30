@@ -150,6 +150,7 @@ const MusicPlayer: React.FC = () => {
     volume,
     setVolume,
     isPlaylistLoading,
+    setQueue,
     playTrack,
     togglePlay,
     playNext,
@@ -186,6 +187,12 @@ const MusicPlayer: React.FC = () => {
     const lowerSearch = searchText.toLowerCase()
     return likedTracks.filter((track) => track.title.toLowerCase().includes(lowerSearch))
   }, [likedTracks, searchText])
+
+  // 最近爱听标签下，上一首/下一首只在收藏列表内循环
+  useEffect(() => {
+    setQueue(activeTab === 'liked' ? likedTracks : null)
+    return () => setQueue(null)
+  }, [activeTab, likedTracks, setQueue])
 
   const activeTracks = activeTab === 'playlist' ? filteredPlaylist : filteredLikedTracks
 
@@ -269,14 +276,14 @@ const MusicPlayer: React.FC = () => {
     setCurrentPage(page)
   }
 
-  // 播放列表标签下，当前歌曲变化时自动跳到对应页
+  // 播放列表标签下，当前歌曲变化时自动跳到对应页；手动翻页不触发
+  const lastAutoJumpedTrackRef = React.useRef(-1)
   useEffect(() => {
     if (activeTab !== 'playlist') return
-    const pageOfCurrentTrack = Math.floor(currentTrackIndex / pageSize) + 1
-    if (pageOfCurrentTrack !== currentPage) {
-      setCurrentPage(pageOfCurrentTrack)
-    }
-  }, [activeTab, currentTrackIndex, currentPage, pageSize])
+    if (lastAutoJumpedTrackRef.current === currentTrackIndex) return
+    lastAutoJumpedTrackRef.current = currentTrackIndex
+    setCurrentPage(Math.floor(currentTrackIndex / pageSize) + 1)
+  }, [activeTab, currentTrackIndex, pageSize])
 
   // 音频事件监听（仅监听UI相关的事件）
   useEffect(() => {

@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useRef, useState, useEffect } from 'react'
 import action from '../request/action'
+import { getAdjacentUrl, isLastInQueue } from './queue'
+import type { QueueItem } from './queue'
 
 interface AudioContextType {
   audioRef: React.RefObject<HTMLAudioElement>
@@ -12,6 +14,9 @@ interface AudioContextType {
   volume: number
   setVolume: React.Dispatch<React.SetStateAction<number>>
   isPlaylistLoading: boolean
+  /** 指定后，下一首/上一首和自动续播都只在这个列表内循环；null 表示按主播放列表。 */
+  queue: QueueItem[] | null
+  setQueue: React.Dispatch<React.SetStateAction<QueueItem[] | null>>
   playTrack: (index: number) => void
   togglePlay: () => Promise<void>
   playNext: () => void
@@ -52,6 +57,10 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [isPlaylistLoading, setIsPlaylistLoading] = useState(true)
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off')
   const [isShuffleOn, setIsShuffleOn] = useState(false)
+  const [queue, setQueue] = useState<QueueItem[] | null>(null)
+
+  // 队列生效时以队列为导航顺序，否则使用主播放列表
+  const activeQueue = queue && queue.length > 0 ? queue : playlist
 
   // 使用 ref 来追踪是否是用户主动切换歌曲
   const isUserActionRef = useRef(false)
@@ -111,7 +120,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (repeatMode === 'one') {
         audio.currentTime = 0
         audio.play().catch(console.error)
-      } else if (repeatMode === 'all' || currentTrackIndex < playlist.length - 1) {
+      } else if (repeatMode === 'all' || !isLastInQueue(activeQueue, currentTrack?.url)) {
         playNext()
       } else {
         setIsMusicPlaying(false)
@@ -127,7 +136,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       audio.removeEventListener('pause', handlePause)
       audio.removeEventListener('ended', handleEnded)
     }
-  }, [repeatMode, currentTrackIndex, playlist.length])
+  }, [repeatMode, currentTrackIndex, playlist, activeQueue, currentTrack])
 
   // 当播放列表或当前索引变化时，更新当前曲目
   useEffect(() => {
@@ -178,6 +187,13 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }
 
+  // 把队列中的 url 映射回主播放列表下标
+  const playUrl = (url: string | null) => {
+    if (!url) return
+    const index = playlist.findIndex((track) => track.url === url)
+    if (index >= 0) setCurrentTrackIndex(index)
+  }
+
   // 下一曲
   const playNext = () => {
     if (repeatMode === 'one') {
@@ -188,20 +204,22 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return
     }
 
+    if (!activeQueue.length) return
     isUserActionRef.current = true
 
     if (isShuffleOn) {
-      const randomIndex = Math.floor(Math.random() * playlist.length)
-      setCurrentTrackIndex(randomIndex)
+      const randomTrack = activeQueue[Math.floor(Math.random() * activeQueue.length)]
+      playUrl(randomTrack.url)
     } else {
-      setCurrentTrackIndex((prev) => (prev === playlist.length - 1 ? 0 : prev + 1))
+      playUrl(getAdjacentUrl(activeQueue, currentTrack?.url, 1))
     }
   }
 
   // 上一曲
   const playPrevious = () => {
+    if (!activeQueue.length) return
     isUserActionRef.current = true
-    setCurrentTrackIndex((prev) => (prev === 0 ? playlist.length - 1 : prev - 1))
+    playUrl(getAdjacentUrl(activeQueue, currentTrack?.url, -1))
   }
 
   // MediaSession 的回调不能直接闭包捕获渲染期函数：它们分支依赖
@@ -275,6 +293,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         volume,
         setVolume,
         isPlaylistLoading,
+        queue,
+        setQueue,
         playTrack,
         togglePlay,
         playNext,
