@@ -273,7 +273,7 @@ const Articles = () => {
                   borderRadius: '24px',
                   backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.6)',
                   backdropFilter: 'blur(10px)',
-                  color: isDark ? 'white' : 'inherit',
+                  color: isDark ? 'white' : 'rgba(0, 0, 0, 0.87)',
                   '& fieldset': {
                     borderColor: isDark ? 'rgba(255, 255, 255, 0.2)' : undefined,
                   },
@@ -285,11 +285,11 @@ const Articles = () => {
                   },
                 },
                 '& .MuiInputBase-input::placeholder': {
-                  color: isDark ? 'white' : undefined,
-                  opacity: isDark ? 0.5 : undefined,
+                  color: isDark ? 'white' : 'rgba(0, 0, 0, 0.5)',
+                  opacity: isDark ? 0.5 : 1,
                 },
                 '& .MuiInputAdornment-root': {
-                  color: isDark ? 'white' : undefined,
+                  color: isDark ? 'white' : 'rgba(0, 0, 0, 0.54)',
                   opacity: isDark ? 0.7 : undefined,
                 },
               }}

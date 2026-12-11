@@ -132,7 +132,7 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.75)' : 'rgba(255, 255, 255, 0.85)',
+          backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.75)' : 'transparent',
           backdropFilter: 'blur(2px)',
           transition: 'background-color 0.3s ease-in-out',
         }}
