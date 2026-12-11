@@ -9,6 +9,7 @@ import MiddlePanel from './MiddlePanel'
 import RightPanel from './RightPanel'
 import MusicBackground from './MusicPlayer/MusicBackground'
 import MeteorShader from './MeteorShader'
+import SparkleEffect from './SparkleEffect'
 import { useAudio } from 'contexts/AudioContext'
 import RotatePrompt from './RotatePrompt'
 
@@ -264,6 +265,9 @@ export default function Layout() {
 
         {/* 暗黑模式桌面端的全屏流星氛围层 */}
         {isDarkMode && !isMobile && !prefersReducedMotion && <MeteorShader />}
+
+        {/* 亮色模式桌面端的节日星尘层 */}
+        {!isDarkMode && !isMobile && !prefersReducedMotion && <SparkleEffect />}
       </Box>
       <RotatePrompt />
     </ThemeProvider>
