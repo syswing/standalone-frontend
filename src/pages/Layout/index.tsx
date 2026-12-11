@@ -8,6 +8,7 @@ import LeftPanel from './LeftPanel'
 import MiddlePanel from './MiddlePanel'
 import RightPanel from './RightPanel'
 import MusicBackground from './MusicPlayer/MusicBackground'
+import MeteorShader from './MeteorShader'
 import { useAudio } from 'contexts/AudioContext'
 import RotatePrompt from './RotatePrompt'
 
@@ -38,6 +39,11 @@ export default function Layout() {
 
   const location = useLocation()
   const showMusicBackground = location.pathname.startsWith('/music')
+
+  const prefersReducedMotion = useMemo(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }, [])
 
   // 创建主题
   const theme = useMemo(
@@ -255,6 +261,9 @@ export default function Layout() {
             theme={theme}
           />
         </Box>
+
+        {/* 暗黑模式桌面端的全屏流星氛围层 */}
+        {isDarkMode && !isMobile && !prefersReducedMotion && <MeteorShader />}
       </Box>
       <RotatePrompt />
     </ThemeProvider>
