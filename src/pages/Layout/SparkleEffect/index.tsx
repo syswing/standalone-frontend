@@ -1,10 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { Box } from '@mui/material'
 
-type Kind = 'star' | 'dust'
-
 interface Particle {
-  kind: Kind
   x: number
   y: number
   vx: number
@@ -42,23 +39,16 @@ const IDLE_INTERVAL = 2.6
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-function createParticle(kind: Kind, x: number, y: number, vx: number, vy: number): Particle {
-  const star = kind === 'star'
+function createParticle(x: number, y: number, vx: number, vy: number): Particle {
   return {
-    kind,
     x,
     y,
     vx,
     vy,
     age: 0,
-    life: star ? 3.8 + 1.4 * Math.random() : 2.8 + 1.6 * Math.random(),
+    life: 3.8 + 1.4 * Math.random(),
     orbitUntil: 0.6 + 0.35 * Math.random(),
-    size: Math.max(
-      MIN_SIZE,
-      star
-        ? 8 + 14 * Math.pow(Math.random(), 1.3)
-        : 0.85 * (1.6 + 2 * Math.pow(Math.random(), 2))
-    ),
+    size: Math.max(MIN_SIZE, 8 + 14 * Math.pow(Math.random(), 1.3)),
     color: Math.floor(Math.random() * COLORS.length),
     phase: Math.random(),
     travelScale: 0.84,
@@ -142,10 +132,8 @@ const SparkleEffect: React.FC = () => {
       for (let i = 0; i < 6 && particles.length < MAX_PARTICLES; i++) {
         const angle = (i * Math.PI) / 3 + (now / 1000) * 0.78 + (Math.random() - 0.5) * 0.28
         const radius = 10 + 12 * Math.random()
-        const kind: Kind = i % 2 === 0 ? 'star' : 'dust'
         particles.push(
           createParticle(
-            kind,
             ax + Math.cos(angle) * radius,
             ay + Math.sin(angle) * radius,
             Math.cos(angle) * 24,
@@ -227,10 +215,8 @@ const SparkleEffect: React.FC = () => {
           spawnAcc -= 1
           const angle = Math.random() * Math.PI * 2
           const radius = 3 + Math.random() * 14
-          const kind: Kind = Math.random() < 0.3 ? 'star' : 'dust'
           particles.push(
             createParticle(
-              kind,
               pointer.x + Math.cos(angle) * radius,
               pointer.y + Math.sin(angle) * radius,
               pointer.vx * 0.1,
@@ -292,14 +278,8 @@ const SparkleEffect: React.FC = () => {
         ctx.translate(particle.x, particle.y)
         ctx.rotate(rotation)
         ctx.fillStyle = COLORS[particle.color]
-        if (particle.kind === 'star') {
-          ctx.scale(core, core)
-          drawStarPath(ctx)
-        } else {
-          ctx.beginPath()
-          ctx.arc(0, 0, core, 0, Math.PI * 2)
-          ctx.fill()
-        }
+        ctx.scale(core, core)
+        drawStarPath(ctx)
         ctx.restore()
 
         const spark = Math.max(0, (tw - 0.7) / 0.3)
@@ -309,15 +289,8 @@ const SparkleEffect: React.FC = () => {
           ctx.rotate(rotation)
           ctx.globalAlpha = Math.min(1, alpha * (0.6 + 1.6 * spark))
           ctx.fillStyle = CORE_COLOR
-          const hot = core * 0.55
-          if (particle.kind === 'star') {
-            ctx.scale(hot, hot)
-            drawStarPath(ctx)
-          } else {
-            ctx.beginPath()
-            ctx.arc(0, 0, hot, 0, Math.PI * 2)
-            ctx.fill()
-          }
+          ctx.scale(core * 0.55, core * 0.55)
+          drawStarPath(ctx)
           ctx.restore()
         }
       }
