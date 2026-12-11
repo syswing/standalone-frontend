@@ -13,6 +13,11 @@ function advance(ms: number) {
   due.forEach((cb) => cb(clock))
 }
 
+// 保存原始全局，测试覆盖后在 afterEach 恢复，避免污染其他测试文件。
+const originalRAF = global.requestAnimationFrame
+const originalCancelRAF = global.cancelAnimationFrame
+const originalResizeObserver = global.ResizeObserver
+
 describe('MeteorShader', () => {
   beforeEach(() => {
     // jsdom 无 WebGL：强制 getContext 返回 null，验证组件的优雅降级路径
@@ -21,6 +26,9 @@ describe('MeteorShader', () => {
 
   afterEach(() => {
     jest.restoreAllMocks()
+    global.requestAnimationFrame = originalRAF
+    global.cancelAnimationFrame = originalCancelRAF
+    global.ResizeObserver = originalResizeObserver
   })
 
   it('WebGL 不可用时渲染 canvas 且不抛错', () => {

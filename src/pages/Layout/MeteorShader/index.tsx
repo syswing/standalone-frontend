@@ -117,6 +117,7 @@ const MeteorShader: React.FC = () => {
       component="canvas"
       ref={canvasRef}
       data-testid="meteor-shader"
+      aria-hidden="true"
       sx={{
         position: 'fixed',
         inset: 0,

@@ -1,5 +1,6 @@
 #ifdef GL_ES
-precision mediump float;
+// 桌面专用：highp 避免 mediump 量化，并保证哈希常量(cyc*456.21)不溢出。
+precision highp float;
 #endif
 
 uniform vec2 u_resolution;
@@ -21,8 +22,8 @@ void main() {
     float aspect = u_resolution.x / u_resolution.y;
     // 以屏幕高度为单位的坐标：y ∈ [-0.5, 0.5]，x ∈ [-aspect/2, aspect/2]
     vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / u_resolution.y;
-    // 取模避免长时间运行后 float 精度下降
-    float t = mod(u_time, 600.0);
+    // highp float32 在数小时内仍然精确，无需取模（取模会让飞行中的流星跳变）。
+    float t = u_time;
 
     float glow = 0.0;
 
