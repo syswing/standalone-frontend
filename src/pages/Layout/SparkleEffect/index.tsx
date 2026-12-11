@@ -41,21 +41,6 @@ const IDLE_INTERVAL = 2.6
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-function createGlowSprite(): HTMLCanvasElement | null {
-  const sprite = document.createElement('canvas')
-  sprite.width = sprite.height = 64
-  const ctx = sprite.getContext('2d')
-  if (!ctx) return null
-  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
-  // 半透明暖金，叠在白色面板上仍然有颜色
-  gradient.addColorStop(0, 'rgba(217, 119, 6, 0.58)')
-  gradient.addColorStop(0.45, 'rgba(217, 119, 6, 0.26)')
-  gradient.addColorStop(1, 'rgba(217, 119, 6, 0)')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, 64, 64)
-  return sprite
-}
-
 function createParticle(kind: Kind, x: number, y: number, vx: number, vy: number): Particle {
   const star = kind === 'star'
   return {
@@ -102,8 +87,7 @@ const SparkleEffect: React.FC = () => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const glow = createGlowSprite()
-    if (!ctx || !glow) return
+    if (!ctx) return
 
     let disposed = false
     let running = false
@@ -295,11 +279,8 @@ const SparkleEffect: React.FC = () => {
 
         const pop = Math.min(1, particle.age / 0.3)
         const core = particle.size * (1 + 0.3 * Math.sin(pop * Math.PI)) * (0.55 + 0.45 * tw)
-        const glowRadius = core * 2 + 10
 
         ctx.globalAlpha = alpha
-        ctx.drawImage(glow, particle.x - glowRadius, particle.y - glowRadius, glowRadius * 2, glowRadius * 2)
-
         const rotation = (particle.phase - 0.5) * 0.7 + 0.12 * Math.sin(6 * particle.age + 9 * particle.phase)
         ctx.save()
         ctx.translate(particle.x, particle.y)
