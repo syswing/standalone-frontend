@@ -1,0 +1,86 @@
+#ifdef GL_ES
+precision mediump float;
+#endif
+
+uniform vec2 u_resolution;
+uniform float u_time;
+
+// 同时活动的流星槽位；低调氛围 5 条足够稀疏。
+#define METEORS 5.0
+// 全局亮度系数：观察后按需微调（越高越亮）。
+#define INTENSITY 0.9
+
+// 二维哈希，返回 [0,1)
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+void main() {
+    float aspect = u_resolution.x / u_resolution.y;
+    // 以屏幕高度为单位的坐标：y ∈ [-0.5, 0.5]，x ∈ [-aspect/2, aspect/2]
+    vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution.xy) / u_resolution.y;
+    // 取模避免长时间运行后 float 精度下降
+    float t = mod(u_time, 600.0);
+
+    float glow = 0.0;
+
+    for (float i = 0.0; i < METEORS; i += 1.0) {
+        // 每个槽位固定的周期与相位
+        float h0 = hash21(vec2(i * 7.13 + 1.0, 3.7));
+        float period = mix(9.0, 18.0, h0);
+        float phase = hash21(vec2(i * 3.31 + 9.0, 1.3));
+
+        float cyclePos = t / period + phase;
+        float prog = fract(cyclePos);
+        float cyc = floor(cyclePos);
+
+        // 只有前 55% 的周期可见；其余时间该槽位完全不画。
+        if (prog >= 0.55) continue;
+
+        // 每次循环重新随机起点/方向/长度，保证节奏不重复
+        float r1 = hash21(vec2(i + 11.0, cyc));
+        float r2 = hash21(vec2(i + 23.0, cyc + 0.7));
+        float r3 = hash21(vec2(i + 37.0, cyc + 1.9));
+        float r4 = hash21(vec2(i + 53.0, cyc + 3.1));
+
+        // 方向：左下为主（约 209°–238°）
+        float angle = mix(3.65, 4.15, r1);
+        vec2 dir = vec2(cos(angle), sin(angle));
+
+        vec2 start = vec2(
+            mix(-0.1 * aspect, 0.65 * aspect, r2),
+            mix(0.0, 0.55, r3)
+        );
+        float travel = mix(0.9, 1.4, r4);
+
+        // 可见窗口内 0→1 的行程进度
+        float headT = prog / 0.55;
+        vec2 head = start + dir * travel * headT;
+        float tailLen = mix(0.12, 0.28, r1);
+        vec2 tail = head - dir * tailLen;
+
+        // 两端淡入淡出，避免突然出现/消失
+        float env = smoothstep(0.0, 0.12, prog) * (1.0 - smoothstep(0.38, 0.55, prog));
+
+        // 像素到 [tail, head] 线段的距离
+        vec2 pa = p - head;
+        vec2 ba = tail - head;
+        float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+        float d = length(pa - ba * h);
+
+        // 尾巴从头到尾逐渐变细、变暗
+        float width = mix(0.0055, 0.0012, h);
+        float band = exp(-pow(d / width, 2.0) * 1.6);
+        float fadeAlong = pow(1.0 - h, 1.6);
+        float headGlow = exp(-dot(pa, pa) / 0.00045);
+        float bright = band * (0.15 + 0.85 * fadeAlong) + headGlow * 0.9;
+
+        glow += bright * env * mix(0.35, 0.95, r2);
+    }
+
+    glow = clamp(glow, 0.0, 1.0);
+    vec3 col = vec3(0.72, 0.84, 1.0) * glow * INTENSITY;
+    gl_FragColor = vec4(col, 1.0);
+}
