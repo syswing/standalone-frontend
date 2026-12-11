@@ -36,6 +36,7 @@ const MAX_DPR = 2
 const MAX_PIXELS = 2560 * 1440
 const COLORS = ['#d97706', '#f59e0b', '#fbbf24']
 const CORE_COLOR = '#fff3d6'
+const MIN_SIZE = 8
 const IDLE_DELAY = 900
 const IDLE_INTERVAL = 2.6
 
@@ -52,9 +53,12 @@ function createParticle(kind: Kind, x: number, y: number, vx: number, vy: number
     age: 0,
     life: star ? 3.8 + 1.4 * Math.random() : 2.8 + 1.6 * Math.random(),
     orbitUntil: 0.6 + 0.35 * Math.random(),
-    size: star
-      ? 8 + 14 * Math.pow(Math.random(), 1.3)
-      : 0.85 * (1.6 + 2 * Math.pow(Math.random(), 2)),
+    size: Math.max(
+      MIN_SIZE,
+      star
+        ? 8 + 14 * Math.pow(Math.random(), 1.3)
+        : 0.85 * (1.6 + 2 * Math.pow(Math.random(), 2))
+    ),
     color: Math.floor(Math.random() * COLORS.length),
     phase: Math.random(),
     travelScale: 0.84,
