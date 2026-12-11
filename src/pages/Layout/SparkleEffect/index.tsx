@@ -52,7 +52,9 @@ function createParticle(kind: Kind, x: number, y: number, vx: number, vy: number
     age: 0,
     life: star ? 3.8 + 1.4 * Math.random() : 2.8 + 1.6 * Math.random(),
     orbitUntil: 0.6 + 0.35 * Math.random(),
-    size: 0.7 * (star ? 8 + 14 * Math.pow(Math.random(), 1.3) : 1.6 + 2 * Math.pow(Math.random(), 2)),
+    size: star
+      ? 8 + 14 * Math.pow(Math.random(), 1.3)
+      : 0.85 * (1.6 + 2 * Math.pow(Math.random(), 2)),
     color: Math.floor(Math.random() * COLORS.length),
     phase: Math.random(),
     travelScale: 0.84,
