@@ -14,11 +14,12 @@ import TextField from '@mui/material/TextField'
 import { FormControl, InputLabel, MenuItem, Select } from '@mui/material'
 import ProMaterialTable from 'components/ProMaterialTable'
 import CloudUploadIcon from '@mui/icons-material/CloudUpload'
+import AddIcon from '@mui/icons-material/Add'
 import useSnackbar from 'components/SnackbarProvider/useSnackbar'
 
 export default () => {
   const size = useWindowSize()
-  const [open, setOpen] = React.useState(false)
+  const [dialogMode, setDialogMode] = React.useState<'create' | 'edit' | null>(null)
 
   const [selectedPic, setSelectedPic] = React.useState<any>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
@@ -51,30 +52,35 @@ export default () => {
   console.log('adventureList', adventureList)
 
   const handleOpen = (item) => {
-    setSelectedPic(item)
-    setOpen(true)
+    setSelectedPic({ ...item })
+    setDialogMode('edit')
+  }
+
+  const handleAdd = () => {
+    setSelectedPic({ name: '', path: '', description: '', adventure_id: '' })
+    setDialogMode('create')
   }
 
   const handleClose = () => {
     setSelectedPic(null)
-    setOpen(false)
+    setDialogMode(null)
   }
 
   const handleChange = (e) => {
-    setSelectedPic({ ...selectedPic, [e.target.name]: e.target.value })
+    setSelectedPic((prev) => (prev ? { ...prev, [e.target.name]: e.target.value } : prev))
   }
 
   const handleSave = async () => {
     try {
+      const params = {
+        name: selectedPic.name,
+        path: selectedPic.path,
+        description: selectedPic.description,
+        adventure_id: selectedPic.adventure_id,
+      }
       await action({
-        path: '/picture/update',
-        params: {
-          id: selectedPic.id,
-          name: selectedPic.name,
-          path: selectedPic.path,
-          description: selectedPic.description,
-          adventure_id: selectedPic.adventure_id,
-        },
+        path: dialogMode === 'create' ? '/picture/create' : '/picture/update',
+        params: dialogMode === 'create' ? params : { id: selectedPic.id, ...params },
       })
       showSnackbar('保存成功', 'success')
       tableRef.current?.refresh(true)
@@ -138,7 +144,14 @@ export default () => {
 
   return (
     <Box sx={{ height: size.height, overflowY: 'scroll' }}>
-      <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end' }}>
+      <Box sx={{ mb: 2, display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+        <Button
+          variant="outlined"
+          startIcon={<AddIcon />}
+          onClick={handleAdd}
+        >
+          新增记录
+        </Button>
         <Button
           variant="contained"
           startIcon={<CloudUploadIcon />}
@@ -208,20 +221,22 @@ export default () => {
       />
       {/* Dialog for editing picture */}
       <Dialog
-        open={open}
+        open={dialogMode !== null}
         onClose={handleClose}
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>编辑图片信息</DialogTitle>
+        <DialogTitle>{dialogMode === 'create' ? '新增图片记录' : '编辑图片信息'}</DialogTitle>
         <DialogContent>
           {selectedPic && (
             <>
-              <img
-                src={`/api/picture/getPicById?id=${selectedPic.id}`}
-                alt={selectedPic.description}
-                style={{ width: '100%', marginBottom: '20px' }}
-              />
+              {dialogMode === 'edit' && (
+                <img
+                  src={`/api/picture/getPicById?id=${selectedPic.id}`}
+                  alt={selectedPic.description}
+                  style={{ width: '100%', marginBottom: '20px' }}
+                />
+              )}
               <TextField
                 fullWidth
                 label="图片名称"
