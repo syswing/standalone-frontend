@@ -26,3 +26,6 @@ yarn-error.log*
 .env
 
 /src/md/**/*.md
+.superpowers
+.claude
+/docs

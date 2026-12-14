@@ -11,6 +11,12 @@ export const resolveBlogCover = (blog: any): string => {
   return `https://t.alcy.cc/pc?r=${Math.random()}`
 }
 
+/** md 文件没有时间字段，发布日期在第一张表的第一个数据行首列。 */
+const getTableDate = (blog: any) => {
+  const firstCell = blog.tables?.[0]?.rows?.[0]
+  return Array.isArray(firstCell) ? firstCell[0] : firstCell
+}
+
 /** 不同接口返回的日期字段名不一致，按优先级取第一个有值的。 */
 export const getBlogDate = (blog: any) => {
   return (
@@ -19,7 +25,7 @@ export const getBlogDate = (blog: any) => {
     blog.create_at ||
     blog.date ||
     blog.publish_time ||
-    blog.tables?.[0]?.rows?.[0]
+    getTableDate(blog)
   )
 }
 
@@ -42,4 +48,11 @@ export const formatBlogDate = (date: any): string | null => {
   ])
   if (parsed.isValid()) return parsed.format('YYYY-MM-DD')
   return null
+}
+
+/** 列表排序用：无法解析日期的文章按 0 处理，避免 NaN 让 sort 比较失效。 */
+export const getBlogTime = (blog: any): number => {
+  const date = formatBlogDate(getBlogDate(blog))
+  const time = date ? new Date(date).getTime() : Number.NaN
+  return Number.isNaN(time) ? 0 : time
 }

@@ -41,7 +41,7 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
 }) => {
   const location = useLocation()
   const activeRoutes = routes.filter((r: any) => !r.isDeleted && r.isActive)
-  const glassBg = isDarkMode ? 'rgba(0, 0, 0, 0.75)' : '#fff'
+  const glassBg = isDarkMode ? 'rgba(0, 0, 0, 0.75)' : 'transparent'
 
   // 移动端：body 滚动，固定毛玻璃背景，sticky 导航条
   if (isMobile) {
@@ -186,7 +186,7 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
         <Box
           sx={{
             flexShrink: 0,
-            borderBottom: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'}`,
+            borderBottom: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.15)'}`,
             backdropFilter: 'blur(12px)',
             position: 'sticky',
             top: 0,
@@ -266,7 +266,7 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
             gap: 1,
             px: 2,
             py: 1,
-            borderTop: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)'}`,
+            borderTop: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.15)'}`,
             backdropFilter: 'blur(12px)',
           }}
         >

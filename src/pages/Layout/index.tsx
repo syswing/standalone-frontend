@@ -8,6 +8,8 @@ import LeftPanel from './LeftPanel'
 import MiddlePanel from './MiddlePanel'
 import RightPanel from './RightPanel'
 import MusicBackground from './MusicPlayer/MusicBackground'
+import MeteorShader from './MeteorShader'
+import SparkleEffect from './SparkleEffect'
 import { useAudio } from 'contexts/AudioContext'
 import RotatePrompt from './RotatePrompt'
 
@@ -39,6 +41,11 @@ export default function Layout() {
   const location = useLocation()
   const showMusicBackground = location.pathname.startsWith('/music')
 
+  const prefersReducedMotion = useMemo(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }, [])
+
   // 创建主题
   const theme = useMemo(
     () =>
@@ -59,7 +66,17 @@ export default function Layout() {
             default: isDarkMode ? '#0f172a' : '#fff',
             paper: isDarkMode ? '#1e293b' : '#ffffff',
           },
-          divider: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
+          divider: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.18)',
+          // 亮色模式面板透明，文字统一用白色
+          ...(isDarkMode
+            ? {}
+            : {
+                text: {
+                  primary: '#ffffff',
+                  secondary: 'rgba(255,255,255,0.72)',
+                  disabled: 'rgba(255,255,255,0.45)',
+                },
+              }),
         },
         shape: {
           borderRadius: 12,
@@ -255,6 +272,12 @@ export default function Layout() {
             theme={theme}
           />
         </Box>
+
+        {/* 暗黑模式桌面端的全屏流星氛围层 */}
+        {isDarkMode && !isMobile && !prefersReducedMotion && <MeteorShader />}
+
+        {/* 亮色模式桌面端的节日星尘层 */}
+        {!isDarkMode && !isMobile && !prefersReducedMotion && <SparkleEffect />}
       </Box>
       <RotatePrompt />
     </ThemeProvider>

@@ -17,7 +17,7 @@ import action from '../../../request/action'
 import { useDispatch, useSelector } from 'react-redux'
 import { setBlogList } from '../../../store/blogList'
 import { useNavigate, useOutlet, Outlet } from 'react-router-dom'
-import { resolveBlogCover, getBlogDate, formatBlogDate } from '../../../utils/blog'
+import { resolveBlogCover, getBlogDate, formatBlogDate, getBlogTime } from '../../../utils/blog'
 import { styled } from '@mui/material/styles'
 import CommentList from './CommentList'
 import { debounce } from 'lodash'
@@ -152,11 +152,7 @@ const Articles = () => {
       })
     }
 
-    return [...list].sort((a, b) => {
-      const dateA = new Date(getBlogDate(a))
-      const dateB = new Date(getBlogDate(b))
-      return dateB.getTime() - dateA.getTime()
-    })
+    return [...list].sort((a, b) => getBlogTime(b) - getBlogTime(a))
   }, [blogList, searchText, selectedTags])
 
   // 每篇文章的稳定图片 URL，按 blogList 缓存一次；列表重拉时才重新随机 fallback 图
@@ -277,7 +273,7 @@ const Articles = () => {
                   borderRadius: '24px',
                   backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.6)',
                   backdropFilter: 'blur(10px)',
-                  color: isDark ? 'white' : 'inherit',
+                  color: isDark ? 'white' : 'rgba(0, 0, 0, 0.87)',
                   '& fieldset': {
                     borderColor: isDark ? 'rgba(255, 255, 255, 0.2)' : undefined,
                   },
@@ -289,11 +285,11 @@ const Articles = () => {
                   },
                 },
                 '& .MuiInputBase-input::placeholder': {
-                  color: isDark ? 'white' : undefined,
-                  opacity: isDark ? 0.5 : undefined,
+                  color: isDark ? 'white' : 'rgba(0, 0, 0, 0.5)',
+                  opacity: isDark ? 0.5 : 1,
                 },
                 '& .MuiInputAdornment-root': {
-                  color: isDark ? 'white' : undefined,
+                  color: isDark ? 'white' : 'rgba(0, 0, 0, 0.54)',
                   opacity: isDark ? 0.7 : undefined,
                 },
               }}

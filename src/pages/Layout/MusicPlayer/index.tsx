@@ -18,6 +18,9 @@ import {
   useTheme,
   TextField,
   InputAdornment,
+  Tabs,
+  Tab,
+  useMediaQuery,
 } from '@mui/material'
 import {
   PlayArrow,
@@ -32,8 +35,12 @@ import {
   RepeatOne,
   LibraryMusic,
   Search as SearchIcon,
+  Favorite,
+  FavoriteBorder,
 } from '@mui/icons-material'
 import { useAudio } from 'contexts/AudioContext'
+import { useLikedTracks } from './likedTracks'
+import { getPageSize, getTotalPages } from './paging'
 
 interface Track {
   id: number
@@ -128,10 +135,12 @@ const PlaylistItem = styled(ListItemButton)(({ theme }) => ({
   },
 }))
 
-const ITEMS_PER_PAGE = 8 // 每页显示10首歌
+type PlaylistTab = 'playlist' | 'liked'
 
 const MusicPlayer: React.FC = () => {
-  const theme = useTheme() // 添加这一行
+  const theme = useTheme()
+  const isMobile = useMediaQuery('(max-width: 959.95px)')
+  const pageSize = getPageSize(isMobile)
   const {
     audioRef,
     isMusicPlaying,
@@ -141,6 +150,7 @@ const MusicPlayer: React.FC = () => {
     volume,
     setVolume,
     isPlaylistLoading,
+    setQueue,
     playTrack,
     togglePlay,
     playNext,
@@ -160,6 +170,8 @@ const MusicPlayer: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const [searchText, setSearchText] = useState('')
+  const [activeTab, setActiveTab] = useState<PlaylistTab>('playlist')
+  const { likedTracks, toggle: toggleLikedTrack, isLiked } = useLikedTracks()
 
   // 根据搜索词过滤播放列表
   const filteredPlaylist = React.useMemo(() => {
@@ -170,16 +182,36 @@ const MusicPlayer: React.FC = () => {
     )
   }, [playlist, searchText])
 
-  // 计算分页（基于过滤后的列表）
-  const totalPages = Math.ceil(filteredPlaylist.length / ITEMS_PER_PAGE)
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
-  const endIndex = startIndex + ITEMS_PER_PAGE
-  const currentPagePlaylist = filteredPlaylist.slice(startIndex, endIndex)
+  const filteredLikedTracks = React.useMemo(() => {
+    if (!searchText.trim()) return likedTracks
+    const lowerSearch = searchText.toLowerCase()
+    return likedTracks.filter((track) => track.title.toLowerCase().includes(lowerSearch))
+  }, [likedTracks, searchText])
 
-  // 搜索时重置到第一页
+  // 最近爱听标签下，上一首/下一首只在收藏列表内循环
+  useEffect(() => {
+    setQueue(activeTab === 'liked' ? likedTracks : null)
+    return () => setQueue(null)
+  }, [activeTab, likedTracks, setQueue])
+
+  const activeTracks = activeTab === 'playlist' ? filteredPlaylist : filteredLikedTracks
+
+  // 分页基于当前标签页 + 搜索结果
+  const totalPages = getTotalPages(activeTracks.length, pageSize)
+  const startIndex = (currentPage - 1) * pageSize
+  const currentPageTracks = activeTracks.slice(startIndex, startIndex + pageSize)
+
+  // 切换标签、搜索或断点变化时重置到第一页
   useEffect(() => {
     setCurrentPage(1)
-  }, [searchText])
+  }, [searchText, activeTab, pageSize])
+
+  // 收藏/取消收藏列表变化后，当前页可能越界
+  useEffect(() => {
+    if (currentPage > Math.max(totalPages, 1)) {
+      setCurrentPage(Math.max(totalPages, 1))
+    }
+  }, [currentPage, totalPages])
 
   // 格式化时间
   const formatTime = (time: number): string => {
@@ -244,13 +276,14 @@ const MusicPlayer: React.FC = () => {
     setCurrentPage(page)
   }
 
-  // 当选中的歌曲改变时，自动跳转到对应页面
+  // 播放列表标签下，当前歌曲变化时自动跳到对应页；手动翻页不触发
+  const lastAutoJumpedTrackRef = React.useRef(-1)
   useEffect(() => {
-    const pageOfCurrentTrack = Math.floor(currentTrackIndex / ITEMS_PER_PAGE) + 1
-    if (pageOfCurrentTrack !== currentPage) {
-      setCurrentPage(pageOfCurrentTrack)
-    }
-  }, [currentTrackIndex])
+    if (activeTab !== 'playlist') return
+    if (lastAutoJumpedTrackRef.current === currentTrackIndex) return
+    lastAutoJumpedTrackRef.current = currentTrackIndex
+    setCurrentPage(Math.floor(currentTrackIndex / pageSize) + 1)
+  }, [activeTab, currentTrackIndex, pageSize])
 
   // 音频事件监听（仅监听UI相关的事件）
   useEffect(() => {
@@ -292,6 +325,22 @@ const MusicPlayer: React.FC = () => {
       audio.removeEventListener('ended', handleEnded)
     }
   }, [audioRef, currentTrack])
+
+  const handleToggleLiked = (track: { url: string; title: string; cover?: string; duration: number }) => {
+    toggleLikedTrack({
+      url: track.url,
+      title: track.title,
+      cover: track.cover || '',
+      duration: track.duration,
+    })
+  }
+
+  const handlePlayTrack = (track: { url: string }) => {
+    const index = playlist.findIndex((item) => item.url === track.url)
+    if (index >= 0) {
+      playTrack(index)
+    }
+  }
 
   // 如果播放列表正在加载或为空，显示加载状态
   if (isPlaylistLoading) {
@@ -431,6 +480,28 @@ const MusicPlayer: React.FC = () => {
 
       {/* 下半部分：播放列表 - 自适应剩余高度 */}
       <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+        {/* 播放列表 / 最近爱听 切换 */}
+        <Tabs
+          value={activeTab}
+          onChange={(_, value: PlaylistTab) => setActiveTab(value)}
+          variant="fullWidth"
+          sx={{
+            mb: 1.5,
+            flexShrink: 0,
+            minHeight: 36,
+            '& .MuiTab-root': { color: iconColor, minHeight: 36, fontSize: '0.875rem' },
+            '& .Mui-selected': {
+              color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+            },
+            '& .MuiTabs-indicator': {
+              backgroundColor: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+            },
+          }}
+        >
+          <Tab value="playlist" label="播放列表" />
+          <Tab value="liked" label={`最近爱听 (${likedTracks.length})`} />
+        </Tabs>
+
         {/* 搜索框 */}
         <TextField
           fullWidth
@@ -463,7 +534,11 @@ const MusicPlayer: React.FC = () => {
 
         <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
           <Typography variant="h6">
-            {searchText ? `搜索结果 (${filteredPlaylist.length})` : '播放列表'}
+            {searchText
+              ? `搜索结果 (${activeTracks.length})`
+              : activeTab === 'playlist'
+                ? '播放列表'
+                : '最近爱听'}
           </Typography>
           {totalPages > 1 && (
             <Pagination
@@ -486,38 +561,59 @@ const MusicPlayer: React.FC = () => {
           )}
         </Box>
 
-        {/* 搜索结果为空 */}
-        {searchText && filteredPlaylist.length === 0 && (
+        {/* 空列表提示 */}
+        {activeTracks.length === 0 && (
           <Box sx={{ py: 4, textAlign: 'center' }}>
             <Typography variant="body2" sx={{ opacity: 0.6 }}>
-              没有找到匹配 "{searchText}" 的歌曲
+              {searchText
+                ? `没有找到匹配 "${searchText}" 的歌曲`
+                : '还没有收藏歌曲，点击歌曲右侧的心形按钮添加'}
             </Typography>
           </Box>
         )}
 
-        {/* 歌曲列表 - 可滚动 */}
-        <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+        {/* 歌曲列表 - 按可用高度在区域内滚动 */}
+        <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0, maxHeight: isMobile ? '40dvh' : '52vh' }}>
           <List>
-            {currentPagePlaylist.map((track, index) => {
-              const actualIndex = startIndex + index
-              const originalIndex = playlist.findIndex((t) => t.id === track.id)
+            {currentPageTracks.map((track, index) => {
+              const playIndex = playlist.findIndex((item) => item.url === track.url)
+              const isPlayable = playIndex >= 0
+              const isCurrent = currentTrack?.url === track.url
+              const liked = isLiked(track.url)
               return (
-                <React.Fragment key={track.id}>
-                  <PlaylistItem
-                    selected={originalIndex === currentTrackIndex}
-                    onClick={() => playTrack(originalIndex)}
-                    sx={{
-                      backgroundColor: originalIndex === currentTrackIndex ? 'rgba(255,255,255,0.1)' : 'transparent',
-                    }}
-                  >
-                    <Box sx={{ flex: 1 }}>
-                      <Typography variant="body2">{track.title}</Typography>
-                    </Box>
-                    {/* <Typography variant="caption" sx={{ opacity: 0.7 }}>
-                      {formatTime(track.duration)}
-                    </Typography> */}
-                  </PlaylistItem>
-                  {index < currentPagePlaylist.length - 1 && <Divider />}
+                <React.Fragment key={track.url || `${track.title}-${startIndex + index}`}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, pr: 0.5 }}>
+                    <PlaylistItem
+                      selected={isCurrent}
+                      onClick={() => handlePlayTrack(track)}
+                      sx={{
+                        flex: 1,
+                        minWidth: 0,
+                        mb: 0,
+                        backgroundColor: isCurrent ? 'rgba(255,255,255,0.1)' : 'transparent',
+                        opacity: isPlayable ? 1 : 0.5,
+                        cursor: isPlayable ? 'pointer' : 'default',
+                      }}
+                    >
+                      <Typography variant="body2" noWrap>{track.title}</Typography>
+                    </PlaylistItem>
+                    <IconButton
+                      size="small"
+                      aria-label={liked ? '取消收藏' : '收藏'}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        handleToggleLiked(track)
+                      }}
+                      sx={{
+                        color: liked ? '#e91e63' : iconColor,
+                        opacity: liked ? 1 : 0.6,
+                        '&:hover': { opacity: 1 },
+                      }}
+                    >
+                      {liked ? <Favorite fontSize="small" /> : <FavoriteBorder fontSize="small" />}
+                    </IconButton>
+                  </Box>
+                  {index < currentPageTracks.length - 1 && <Divider />}
                 </React.Fragment>
               )
             })}

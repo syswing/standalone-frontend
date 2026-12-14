@@ -105,7 +105,7 @@ const RightPanel: React.FC<RightPanelProps> = ({
               : 'rgba(0, 0, 0, 0.3)'
             : isDarkMode
               ? 'rgba(0, 0, 0, 0.75)'
-              : 'rgba(255, 255, 255, 0.85)',
+              : 'transparent',
           backdropFilter: isMiddleCollapsed ? 'none' : 'blur(2px)',
           transition: 'background-color 0.3s ease-in-out',
         }}
@@ -151,12 +151,12 @@ const RightPanel: React.FC<RightPanelProps> = ({
             borderRadius: 2,
             textTransform: 'none',
             backdropFilter: 'blur(12px)',
-            borderColor: isDarkMode ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.15)',
+            borderColor: 'rgba(255,255,255,0.25)',
             color: 'text.primary',
-            bgcolor: isDarkMode ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.6)',
+            bgcolor: 'rgba(0,0,0,0.35)',
             '&:hover': {
-              borderColor: isDarkMode ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.3)',
-              bgcolor: isDarkMode ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.8)',
+              borderColor: 'rgba(255,255,255,0.5)',
+              bgcolor: 'rgba(0,0,0,0.55)',
             },
           }}
         >

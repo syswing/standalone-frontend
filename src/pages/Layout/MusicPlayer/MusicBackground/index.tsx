@@ -3,6 +3,7 @@ import { Box } from '@mui/material'
 import { useAudio } from 'contexts/AudioContext'
 import spectrumVS from '../shaders/spectrum.vs'
 import spectrumPS from '../shaders/spectrum.ps'
+import { createProgram } from '../../webgl/gl'
 import {
   DEFAULT_BAR_COUNT,
   SMOOTH_DECAY,
@@ -19,34 +20,6 @@ const BAR_COUNT = DEFAULT_BAR_COUNT
 
 // 复用：context 不可用时喂这个，让 smoothBars 走平滑回落而不是瞬间归零
 const ZEROS = new Float32Array(BAR_COUNT)
-
-function compileShader(gl: WebGLRenderingContext, type: number, source: string): WebGLShader {
-  const shader = gl.createShader(type)
-  if (!shader) throw new Error('createShader failed')
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader)
-    gl.deleteShader(shader)
-    throw new Error(`Shader compile error: ${log}`)
-  }
-  return shader
-}
-
-function createProgram(gl: WebGLRenderingContext, vs: string, ps: string): WebGLProgram {
-  const vsh = compileShader(gl, gl.VERTEX_SHADER, vs)
-  const fsh = compileShader(gl, gl.FRAGMENT_SHADER, ps)
-  const prog = gl.createProgram()
-  if (!prog) throw new Error('createProgram failed')
-  gl.attachShader(prog, vsh)
-  gl.attachShader(prog, fsh)
-  gl.linkProgram(prog)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    const log = gl.getProgramInfoLog(prog)
-    throw new Error(`Program link error: ${log}`)
-  }
-  return prog
-}
 
 const MusicBackground: React.FC = () => {
   const { audioRef } = useAudio()
