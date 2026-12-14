@@ -151,6 +151,11 @@ export default {
       },
       data: {},
     },
+    create: {
+      url: '/picture/create',
+      method: 'POST',
+      data: {},
+    },
     update:{
       url: '/picture/update',
       method: 'POST',

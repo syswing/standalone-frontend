@@ -86,7 +86,10 @@ export default () => {
       tableRef.current?.refresh(true)
       handleClose()
     } catch (error: any) {
-      showSnackbar(error?.response?.data?.message || '保存失败，请稍后重试', 'error')
+      showSnackbar(
+        error?.response?.data?.message || error?.message || '保存失败，请稍后重试',
+        'error',
+      )
     }
   }
 
