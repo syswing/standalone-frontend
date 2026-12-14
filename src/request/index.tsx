@@ -75,8 +75,13 @@ client.interceptors.request.use(
       })
     req.data = filterReq
 
-    console.log('请求配置 ->', req)
-    console.log('上送参数 ->', req.data)
+    const logData =
+      req.data && typeof req.data === 'object' && 'password' in req.data
+        ? { ...req.data, password: '[REDACTED]' }
+        : req.data
+
+    console.log('请求配置 ->', { ...req, data: logData })
+    console.log('上送参数 ->', logData)
     return req
   },
   (err) => {

@@ -1,9 +1,12 @@
+import React from 'react'
 import { Box, Typography } from '@mui/material'
+import LockIcon from '@mui/icons-material/Lock'
 import ReadingColumn from '../../../components/ReadingColumn'
 
 export interface ArticleCoverBannerProps {
   title: string
-  coverUrl: string
+  coverUrl?: string
+  locked?: boolean
   date?: string | null
   visit?: number | string | null
 }
@@ -11,7 +14,7 @@ export interface ArticleCoverBannerProps {
 // 图片向下淡出到透明，露出背后的毛玻璃面板，因此亮/暗主题都不需要写死颜色
 const FADE_MASK = 'linear-gradient(to bottom, #000 0%, #000 30%, transparent 72%)'
 
-const ArticleCoverBanner = ({ title, coverUrl, date, visit }: ArticleCoverBannerProps) => {
+const ArticleCoverBanner = ({ title, coverUrl, locked, date, visit }: ArticleCoverBannerProps) => {
   const meta = [date, visit != null ? `${visit} 次浏览` : null].filter(Boolean).join(' · ')
 
   return (
@@ -31,17 +34,30 @@ const ArticleCoverBanner = ({ title, coverUrl, date, visit }: ArticleCoverBanner
     >
       <Box
         data-testid="article-cover-image"
+        data-locked={locked ? 'true' : 'false'}
         sx={{
           position: 'absolute',
           inset: '0 0 auto 0',
           height: { xs: 220, sm: 300 },
-          backgroundImage: `url(${coverUrl})`,
+          ...(locked
+            ? {
+                background:
+                  'linear-gradient(135deg, #263238 0%, #455a64 55%, #607d8b 100%)',
+              }
+            : {
+                backgroundImage: coverUrl ? `url(${coverUrl})` : undefined,
+                backgroundColor: 'action.hover',
+              }),
           backgroundSize: 'cover',
           backgroundPosition: 'center',
-          backgroundColor: 'action.hover',
           maskImage: FADE_MASK,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
         }}
-      />
+      >
+        {locked && <LockIcon sx={{ fontSize: 56, color: 'rgba(255,255,255,0.75)' }} />}
+      </Box>
       <ReadingColumn>
         <Box sx={{ position: 'relative', pt: { xs: '165px', sm: '215px' } }}>
           {/* 必须显式给 text.primary：<body> 的 color 在暗色主题下仍是黑色，

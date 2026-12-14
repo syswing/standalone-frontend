@@ -13,6 +13,7 @@ import {
 import SearchIcon from '@mui/icons-material/Search'
 import RefreshIcon from '@mui/icons-material/Refresh'
 import VisibilityIcon from '@mui/icons-material/Visibility'
+import LockIcon from '@mui/icons-material/Lock'
 import action from '../../../request/action'
 import { useDispatch, useSelector } from 'react-redux'
 import { setBlogList } from '../../../store/blogList'
@@ -22,6 +23,7 @@ import { styled } from '@mui/material/styles'
 import CommentList from './CommentList'
 import { debounce } from 'lodash'
 import LazyBackground from 'components/LazyBackground'
+import { getBlogTitle, isLockedBlog } from './articleDisplay'
 
 const bgs = [
   require('images/bgs/test1.jpg'),
@@ -135,7 +137,7 @@ const Articles = () => {
     if (searchText.trim()) {
       const lowerSearch = searchText.toLowerCase()
       list = list.filter((blog: any) =>
-        blog.name?.toLowerCase().includes(lowerSearch)
+        getBlogTitle(blog).toLowerCase().includes(lowerSearch)
       )
     }
 
@@ -175,6 +177,7 @@ const Articles = () => {
   const preloadTopImages = useCallback(() => {
     if (isLoading) return
     filteredArticles.slice(0, PRELOAD_COUNT).forEach((blog: any) => {
+      if (isLockedBlog(blog)) return
       const url = getBlogImage(blog)
       if (!url) return
       const img = new Image()
@@ -370,20 +373,43 @@ const Articles = () => {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2,marginBottom: 4 }}>
               {Array.from(filteredArticles).map((blog: any, index) => (
                 <StyledCard key={blog.id ?? blog.name ?? index}>
-                  <LazyBackground
-                    src={getBlogImage(blog)}
-                    onClick={() => navigate(`/articles/${blog.name}`)}
-                    sx={{
-                      width: '100%',
-                      height: 180,
-                      flexShrink: 0,
-                      cursor: 'pointer',
-                      [theme.breakpoints.up('sm')]: {
-                        width: 240,
-                        minWidth: 240,
-                      },
-                    }}
-                  />
+                  {isLockedBlog(blog) ? (
+                    <Box
+                      onClick={() => navigate(`/articles/${blog.name}`)}
+                      sx={{
+                        width: '100%',
+                        height: 180,
+                        flexShrink: 0,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background:
+                          'linear-gradient(135deg, #263238 0%, #455a64 55%, #607d8b 100%)',
+                        [theme.breakpoints.up('sm')]: {
+                          width: 240,
+                          minWidth: 240,
+                        },
+                      }}
+                    >
+                      <LockIcon sx={{ fontSize: 48, color: 'rgba(255,255,255,0.75)' }} />
+                    </Box>
+                  ) : (
+                    <LazyBackground
+                      src={getBlogImage(blog)}
+                      onClick={() => navigate(`/articles/${blog.name}`)}
+                      sx={{
+                        width: '100%',
+                        height: 180,
+                        flexShrink: 0,
+                        cursor: 'pointer',
+                        [theme.breakpoints.up('sm')]: {
+                          width: 240,
+                          minWidth: 240,
+                        },
+                      }}
+                    />
+                  )}
                   <StyledCardContent>
                     {/* 标题 */}
                     <Typography
@@ -399,11 +425,11 @@ const Articles = () => {
                       }}
                       onClick={() => navigate(`/articles/${blog.name}`)}
                     >
-                      {blog.name}
+                      {getBlogTitle(blog)}
                     </Typography>
 
                     {/* 摘要 */}
-                    {getBlogDescription(blog) && (
+                    {!isLockedBlog(blog) && getBlogDescription(blog) && (
                       <Typography
                         variant="body2"
                         color="text.secondary"
@@ -422,10 +448,12 @@ const Articles = () => {
                     )}
 
                     {/* 标签 */}
-                    {blog.tag && (
+                    {!isLockedBlog(blog) && blog.tag && (
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
-                        {String(blog.tag).split(',').filter(Boolean).map(
-                          (tagId: string) => (
+                        {String(blog.tag)
+                          .split(',')
+                          .filter(Boolean)
+                          .map((tagId: string) => (
                             <Chip
                               key={tagId}
                               label={tags[tagId]?.ch || tagId}
@@ -433,39 +461,40 @@ const Articles = () => {
                               variant="outlined"
                               sx={{ height: 20, fontSize: 11 }}
                             />
-                          )
-                        )}
+                          ))}
                       </Box>
                     )}
 
                     {/* 日期 + 浏览量 */}
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        mt: 'auto',
-                        pt: 1,
-                        gap: 2,
-                      }}
-                    >
-                      {formatBlogDate(getBlogDate(blog)) ? (
-                        <Typography variant="caption" color="text.secondary">
-                          {formatBlogDate(getBlogDate(blog))}
-                        </Typography>
-                      ) : (
-                        <Typography variant="caption" color="text.disabled">
-                          日期未知
-                        </Typography>
-                      )}
-                      {blog.visit && (
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
-                          <VisibilityIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    {!isLockedBlog(blog) && (
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          mt: 'auto',
+                          pt: 1,
+                          gap: 2,
+                        }}
+                      >
+                        {formatBlogDate(getBlogDate(blog)) ? (
                           <Typography variant="caption" color="text.secondary">
-                            {blog.visit}
+                            {formatBlogDate(getBlogDate(blog))}
                           </Typography>
-                        </Box>
-                      )}
-                    </Box>
+                        ) : (
+                          <Typography variant="caption" color="text.disabled">
+                            日期未知
+                          </Typography>
+                        )}
+                        {blog.visit && (
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+                            <VisibilityIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                            <Typography variant="caption" color="text.secondary">
+                              {blog.visit}
+                            </Typography>
+                          </Box>
+                        )}
+                      </Box>
+                    )}
                   </StyledCardContent>
                 </StyledCard>
               ))}

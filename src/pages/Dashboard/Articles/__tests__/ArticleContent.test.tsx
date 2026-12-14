@@ -1,7 +1,8 @@
 import React from 'react'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import action from 'request/action'
+import { setBlogMd } from 'store/currentBlog'
 import ArticleContent from '../ArticleContent'
 
 jest.mock('store/currentBlog', () => ({ setBlogMd: jest.fn() }), { virtual: true })
@@ -15,7 +16,7 @@ jest.mock('react-redux', () => ({
 }))
 
 jest.mock('react-router-dom', () => ({
-  useParams: () => ({ articleName: 'hello' }),
+  useParams: jest.fn(() => ({ articleName: 'hello' })),
   useNavigate: () => jest.fn(),
 }))
 
@@ -29,6 +30,10 @@ const ARTICLE = {
 describe('ArticleContent 头图', () => {
   beforeEach(() => {
     ;(action as jest.Mock).mockResolvedValue({ data: ARTICLE })
+    // resetMocks 会清空 jest.fn 的实现，每个用例前恢复 useParams 默认值
+    ;(jest.requireMock('react-router-dom') as any).useParams.mockReturnValue({
+      articleName: 'hello',
+    })
   })
 
   test('加载完成后渲染头图，标题与 meta 正确', async () => {
@@ -70,5 +75,66 @@ describe('ArticleContent 头图', () => {
 
     await screen.findByTestId('article-cover-banner')
     expect(document.querySelector('.MuiPaper-root')).toBeNull()
+  })
+
+  test('visitMd 返回 locked 时渲染锁屏而不是正文', async () => {
+    ;(action as jest.Mock).mockResolvedValue({
+      data: { name: 'hello', title: '这是一个加锁的笔记', locked: true },
+    })
+
+    render(<ArticleContent />)
+
+    expect(
+      await screen.findByText('这是一篇加锁笔记，请输入四位密码后查看。')
+    ).toBeInTheDocument()
+    expect(screen.queryByText('正文')).not.toBeInTheDocument()
+  })
+
+  test('输入正确密码后渲染正文', async () => {
+    const unlockData = {
+      name: 'hello',
+      title: '这是一个加锁的笔记',
+      locked: true,
+      content: '# 正文',
+    }
+    ;(action as jest.Mock).mockImplementation(({ path }: any) => {
+      if (path === '/MD/unlockMd') {
+        return Promise.resolve({ data: unlockData })
+      }
+      return Promise.resolve({
+        data: { name: 'hello', title: '这是一个加锁的笔记', locked: true },
+      })
+    })
+
+    render(<ArticleContent />)
+
+    const input = await screen.findByLabelText('四位密码')
+    fireEvent.change(input, { target: { value: '1234' } })
+    fireEvent.click(screen.getByRole('button', { name: '解锁' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('正文')).toBeInTheDocument()
+    })
+    expect(setBlogMd).toHaveBeenCalledWith(unlockData)
+  })
+
+  test('切换文章时清除旧的锁定状态', async () => {
+    ;(action as jest.Mock).mockResolvedValue({
+      data: { name: 'hello', title: '这是一个加锁的笔记', locked: true },
+    })
+
+    const { rerender } = render(<ArticleContent />)
+    await screen.findByLabelText('四位密码')
+
+    const paramsMock = (jest.requireMock('react-router-dom') as any).useParams
+    paramsMock.mockReturnValue({ articleName: 'other' })
+    ;(action as jest.Mock).mockResolvedValue({ data: ARTICLE })
+
+    rerender(<ArticleContent />)
+
+    await waitFor(() => {
+      expect(screen.queryByLabelText('四位密码')).not.toBeInTheDocument()
+      expect(screen.getByText('正文')).toBeInTheDocument()
+    })
   })
 })
