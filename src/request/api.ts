@@ -245,6 +245,11 @@ export default {
       data:{
         // fileName:''
       }
+    },
+    unlockMd:{
+      url:'/MD/unlockMd',
+      method:'POST',
+      data:{}
     }
   },
   danmu:{
