@@ -98,6 +98,15 @@
   padding-left: 2em;
 }
 
+/* Tailwind preflight 把 ol/ul 重置成了 list-style: none，这里按 markdown 语义恢复 */
+.article-body ul {
+  list-style: disc;
+}
+
+.article-body ol {
+  list-style: decimal;
+}
+
 .article-body li + li {
   margin-top: 0.25em;
 }
