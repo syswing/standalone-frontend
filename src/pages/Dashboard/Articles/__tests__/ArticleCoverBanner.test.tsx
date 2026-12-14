@@ -7,6 +7,28 @@ import ArticleCoverBanner from '../ArticleCoverBanner'
 const COVER = 'https://example.com/cover.jpg'
 const FADE = 'linear-gradient(to bottom, #000 0%, #000 30%, transparent 72%)'
 
+// jsdom 16 的 cssstyle 无法把 gradient 解析进 computed backgroundImage（会得到空串），
+// 因此像下面断点测试那样直接收集 CSSOM 的原始 cssText。
+const collectCss = (): string => {
+  const texts: string[] = []
+  for (const sheet of Array.from(document.styleSheets)) {
+    let rules: CSSRuleList | null = null
+    try {
+      rules = sheet.cssRules
+    } catch {
+      continue
+    }
+    for (const rule of Array.from(rules || [])) {
+      texts.push(rule.cssText)
+      const media = rule as CSSMediaRule
+      if (media.cssRules) {
+        for (const inner of Array.from(media.cssRules)) texts.push(inner.cssText)
+      }
+    }
+  }
+  return texts.join('\n')
+}
+
 describe('ArticleCoverBanner', () => {
   test('标题渲染为一级标题', () => {
     render(<ArticleCoverBanner title="我的文章" coverUrl={COVER} />)
@@ -104,5 +126,25 @@ describe('ArticleCoverBanner', () => {
     expect(screen.getByTestId('reading-column')).toContainElement(
       screen.getByRole('heading', { level: 1 }),
     )
+  })
+
+  test('锁定模式显示锁定标记与锁定背景，不请求封面图', () => {
+    render(<ArticleCoverBanner title="这是一个加锁的笔记" locked />)
+
+    const image = screen.getByTestId('article-cover-image')
+    expect(image).toHaveAttribute('data-locked', 'true')
+    expect(collectCss()).toContain('linear-gradient(135deg')
+    expect(image.querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('这是一个加锁的笔记')
+    expect(screen.queryByText(/次浏览/)).not.toBeInTheDocument()
+  })
+
+  test('非锁定模式仍使用封面图', () => {
+    render(<ArticleCoverBanner title="我的文章" coverUrl={COVER} />)
+
+    expect(screen.getByTestId('article-cover-image')).toHaveAttribute('data-locked', 'false')
+    expect(screen.getByTestId('article-cover-image')).toHaveStyle({
+      backgroundImage: `url(${COVER})`,
+    })
   })
 })
