@@ -26,7 +26,7 @@ const LockedNoteGate = ({ title, onUnlock }: LockedNoteGateProps) => {
   }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPassword(e.target.value.replace(/\D/g, '').slice(0, 4))
+    setPassword(e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 4))
     if (error) setError(null)
   }
 
@@ -37,7 +37,7 @@ const LockedNoteGate = ({ title, onUnlock }: LockedNoteGateProps) => {
         {title}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        这是一篇加锁笔记，请输入四位密码后查看。
+        这是一篇加锁笔记，请输入四位字母或数字密码后查看。
       </Typography>
       <TextField
         fullWidth
@@ -49,7 +49,7 @@ const LockedNoteGate = ({ title, onUnlock }: LockedNoteGateProps) => {
         onKeyDown={(e) => {
           if (e.key === 'Enter') submit()
         }}
-        inputProps={{ inputMode: 'numeric', maxLength: 4, pattern: '[0-9]*' }}
+        inputProps={{ maxLength: 4 }}
         error={!!error}
         helperText={error || ' '}
         disabled={submitting}
