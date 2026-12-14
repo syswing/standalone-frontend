@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import action from 'request/action'
 import ArticleContent from '../ArticleContent'
@@ -70,5 +70,46 @@ describe('ArticleContent 头图', () => {
 
     await screen.findByTestId('article-cover-banner')
     expect(document.querySelector('.MuiPaper-root')).toBeNull()
+  })
+
+  test('visitMd 返回 locked 时渲染锁屏而不是正文', async () => {
+    ;(action as jest.Mock).mockResolvedValue({
+      data: { name: 'hello', title: '这是一个加锁的笔记', locked: true },
+    })
+
+    render(<ArticleContent />)
+
+    expect(
+      await screen.findByText('这是一篇加锁笔记，请输入四位密码后查看。')
+    ).toBeInTheDocument()
+    expect(screen.queryByText('正文')).not.toBeInTheDocument()
+  })
+
+  test('输入正确密码后渲染正文', async () => {
+    ;(action as jest.Mock).mockImplementation(({ path }: any) => {
+      if (path === '/MD/unlockMd') {
+        return Promise.resolve({
+          data: {
+            name: 'hello',
+            title: '这是一个加锁的笔记',
+            locked: true,
+            content: '# 正文',
+          },
+        })
+      }
+      return Promise.resolve({
+        data: { name: 'hello', title: '这是一个加锁的笔记', locked: true },
+      })
+    })
+
+    render(<ArticleContent />)
+
+    const input = await screen.findByLabelText('四位密码')
+    fireEvent.change(input, { target: { value: '1234' } })
+    fireEvent.click(screen.getByRole('button', { name: '解锁' }))
+
+    await waitFor(() => {
+      expect(screen.getByText('正文')).toBeInTheDocument()
+    })
   })
 })

@@ -5,6 +5,7 @@ import action from 'request/action'
 import DeepseekChat from 'components/DeepseekChat'
 import ImageViewer from 'components/ImageViewer'
 import ArticleCoverBanner from './ArticleCoverBanner'
+import LockedNoteGate from './LockedNoteGate'
 import ArticleBody from '../../../components/ArticleBody'
 import { resolveBlogCover, getBlogDate, formatBlogDate } from '../../../utils/blog'
 import { useDispatch } from 'react-redux'
@@ -16,6 +17,8 @@ export default () => {
   const articleName = params.articleName
 
   const [currentBlog, setCurrentBlog] = useState<any>(null)
+  const [locked, setLocked] = useState(false)
+  const [lockedTitle, setLockedTitle] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -24,7 +27,7 @@ export default () => {
 
   // 解析一次即可：兜底分支带 Math.random()，不 memo 会每次 re-render 都换图
   const coverUrl = useMemo(
-    () => (currentBlog ? resolveBlogCover(currentBlog) : ''),
+    () => (currentBlog && !currentBlog.locked ? resolveBlogCover(currentBlog) : ''),
     [currentBlog],
   )
 
@@ -45,6 +48,12 @@ export default () => {
         },
       })
 
+      if (result?.data?.locked) {
+        setLocked(true)
+        setLockedTitle(result.data.title || '这是一个加锁的笔记')
+        return
+      }
+
       if (result?.data) {
         setCurrentBlog(result.data)
         dispatch(setBlogMd(result.data))
@@ -58,6 +67,19 @@ export default () => {
       setLoading(false)
     }
   }, [articleName])
+
+  const handleUnlock = React.useCallback(
+    async (password: string) => {
+      const result = await action({
+        path: '/MD/unlockMd',
+        params: { name: articleName, password },
+      })
+      if (!result?.data) throw new Error('解锁失败')
+      setCurrentBlog(result.data)
+      setLocked(false)
+    },
+    [articleName]
+  )
 
   useEffect(() => {
     visitMd()
@@ -95,6 +117,15 @@ export default () => {
       >
         <CircularProgress />
       </Box>
+    )
+  }
+
+  if (locked) {
+    return (
+      <>
+        <ArticleCoverBanner title={lockedTitle} locked date={null} visit={null} />
+        <LockedNoteGate title={lockedTitle} onUnlock={handleUnlock} />
+      </>
     )
   }
 
@@ -140,8 +171,13 @@ export default () => {
   return (
     <>
       <ArticleCoverBanner
-        title={currentBlog.name}
+        title={
+          currentBlog.locked
+            ? currentBlog.title || lockedTitle
+            : currentBlog.name
+        }
         coverUrl={coverUrl}
+        locked={!!currentBlog.locked}
         date={formatBlogDate(getBlogDate(currentBlog))}
         visit={currentBlog.visit}
       />
