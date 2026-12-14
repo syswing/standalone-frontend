@@ -32,6 +32,8 @@ export default () => {
   )
 
   const visitMd = React.useCallback(async () => {
+    setLocked(false)
+    setLockedTitle('')
     if (!articleName) {
       setError('文章名称不存在')
       setLoading(false)
