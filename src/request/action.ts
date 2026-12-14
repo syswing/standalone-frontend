@@ -32,7 +32,13 @@ export default ({ path, params }: action) => {
   if (params) {
     Object.assign(apiConfig.data, params)
   }
-  console.log('apiConfig => ', apiConfig)
+  console.log('apiConfig => ', {
+    ...apiConfig,
+    data:
+      apiConfig.data && typeof apiConfig.data === 'object' && 'password' in apiConfig.data
+        ? { ...apiConfig.data, password: '[REDACTED]' }
+        : apiConfig.data,
+  })
   if (apiConfig.method === 'GET') {
     apiConfig.params = apiConfig.data
   }

@@ -78,6 +78,7 @@ export default () => {
       })
       if (!result?.data) throw new Error('解锁失败')
       setCurrentBlog(result.data)
+      dispatch(setBlogMd(result.data))
       setLocked(false)
     },
     [articleName]

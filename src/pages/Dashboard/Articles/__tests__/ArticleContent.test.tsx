@@ -2,6 +2,7 @@ import React from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import action from 'request/action'
+import { setBlogMd } from 'store/currentBlog'
 import ArticleContent from '../ArticleContent'
 
 jest.mock('store/currentBlog', () => ({ setBlogMd: jest.fn() }), { virtual: true })
@@ -90,16 +91,15 @@ describe('ArticleContent 头图', () => {
   })
 
   test('输入正确密码后渲染正文', async () => {
+    const unlockData = {
+      name: 'hello',
+      title: '这是一个加锁的笔记',
+      locked: true,
+      content: '# 正文',
+    }
     ;(action as jest.Mock).mockImplementation(({ path }: any) => {
       if (path === '/MD/unlockMd') {
-        return Promise.resolve({
-          data: {
-            name: 'hello',
-            title: '这是一个加锁的笔记',
-            locked: true,
-            content: '# 正文',
-          },
-        })
+        return Promise.resolve({ data: unlockData })
       }
       return Promise.resolve({
         data: { name: 'hello', title: '这是一个加锁的笔记', locked: true },
@@ -115,6 +115,7 @@ describe('ArticleContent 头图', () => {
     await waitFor(() => {
       expect(screen.getByText('正文')).toBeInTheDocument()
     })
+    expect(setBlogMd).toHaveBeenCalledWith(unlockData)
   })
 
   test('切换文章时清除旧的锁定状态', async () => {
