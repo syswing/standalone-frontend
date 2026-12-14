@@ -21,6 +21,10 @@ export default () => {
   const [open, setOpen] = React.useState(false)
 
   const [selectedPic, setSelectedPic] = React.useState<any>(null)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const tableRef = React.useRef<any>(null)
+  const [uploading, setUploading] = React.useState(false)
+  const { showSnackbar } = useSnackbar()
 
   const { data, error, loading, refresh } = useRequest(async () => {
     const result = await action({
@@ -61,22 +65,24 @@ export default () => {
   }
 
   const handleSave = async () => {
-    // 调用 API 保存图片信息
-    await action({
-      path: '/picture/update',
-      params: {
-        id: selectedPic.id,
-        description: selectedPic.description,
-        adventure_id: selectedPic.adventure_id,
-      },
-    })
-    handleClose()
+    try {
+      await action({
+        path: '/picture/update',
+        params: {
+          id: selectedPic.id,
+          name: selectedPic.name,
+          path: selectedPic.path,
+          description: selectedPic.description,
+          adventure_id: selectedPic.adventure_id,
+        },
+      })
+      showSnackbar('保存成功', 'success')
+      tableRef.current?.refresh(true)
+      handleClose()
+    } catch (error: any) {
+      showSnackbar(error?.response?.data?.message || '保存失败，请稍后重试', 'error')
+    }
   }
-
-  const fileInputRef = React.useRef<HTMLInputElement>(null)
-  const tableRef = React.useRef<any>(null)
-  const [uploading, setUploading] = React.useState(false)
-  const { showSnackbar } = useSnackbar()
 
   const handleUploadClick = () => {
     fileInputRef.current?.click()
@@ -212,9 +218,27 @@ export default () => {
           {selectedPic && (
             <>
               <img
-                src={`/api/picture/getPic?picName=${selectedPic.name}`}
+                src={`/api/picture/getPicById?id=${selectedPic.id}`}
                 alt={selectedPic.description}
                 style={{ width: '100%', marginBottom: '20px' }}
+              />
+              <TextField
+                fullWidth
+                label="图片名称"
+                name="name"
+                value={selectedPic.name || ''}
+                onChange={handleChange}
+                margin="normal"
+                helperText="访问地址使用 /api/picture/getPic?picName=图片名称"
+              />
+              <TextField
+                fullWidth
+                label="文件路径"
+                name="path"
+                value={selectedPic.path || ''}
+                onChange={handleChange}
+                margin="normal"
+                helperText="例如 ./public/pictures/xxx.png，只能指向 public/pictures 下的文件"
               />
               <TextField
                 fullWidth
