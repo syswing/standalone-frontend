@@ -466,35 +466,33 @@ const Articles = () => {
                     )}
 
                     {/* 日期 + 浏览量 */}
-                    {!isLockedBlog(blog) && (
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          mt: 'auto',
-                          pt: 1,
-                          gap: 2,
-                        }}
-                      >
-                        {formatBlogDate(getBlogDate(blog)) ? (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        mt: 'auto',
+                        pt: 1,
+                        gap: 2,
+                      }}
+                    >
+                      {formatBlogDate(getBlogDate(blog)) ? (
+                        <Typography variant="caption" color="text.secondary">
+                          {formatBlogDate(getBlogDate(blog))}
+                        </Typography>
+                      ) : (
+                        <Typography variant="caption" color="text.disabled">
+                          日期未知
+                        </Typography>
+                      )}
+                      {blog.visit && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+                          <VisibilityIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
                           <Typography variant="caption" color="text.secondary">
-                            {formatBlogDate(getBlogDate(blog))}
+                            {blog.visit}
                           </Typography>
-                        ) : (
-                          <Typography variant="caption" color="text.disabled">
-                            日期未知
-                          </Typography>
-                        )}
-                        {blog.visit && (
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
-                            <VisibilityIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
-                            <Typography variant="caption" color="text.secondary">
-                              {blog.visit}
-                            </Typography>
-                          </Box>
-                        )}
-                      </Box>
-                    )}
+                        </Box>
+                      )}
+                    </Box>
                   </StyledCardContent>
                 </StyledCard>
               ))}
