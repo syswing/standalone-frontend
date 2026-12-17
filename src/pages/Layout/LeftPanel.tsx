@@ -1,6 +1,5 @@
 import React from 'react'
-import { Box, Drawer, IconButton, Tooltip } from '@mui/material'
-import { Pause, MusicNote, Brightness4, Brightness7, KeyboardTab } from '@mui/icons-material'
+import { Box, Drawer } from '@mui/material'
 import NavBar from './NavBar'
 
 interface LeftPanelProps {
@@ -12,10 +11,6 @@ interface LeftPanelProps {
   backgroundImageUrl: string
   isDarkMode: boolean
   widths: { left: string; middle: string; right: string }
-  toggleTheme: () => void
-  toggleMusicPlay: () => void
-  isMusicPlaying: boolean
-  setIsMiddleCollapsed: (collapsed: boolean) => void
 }
 
 const LeftPanel: React.FC<LeftPanelProps> = ({
@@ -27,12 +22,7 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
   backgroundImageUrl,
   isDarkMode,
   widths,
-  toggleTheme,
-  toggleMusicPlay,
-  isMusicPlaying,
-  setIsMiddleCollapsed,
 }) => {
-  console.log('routes:', routes)
   // 移动端导航抽屉
   if (isMobile) {
     return (
@@ -74,33 +64,6 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
         >
           <Box sx={{ flex: 1 }}>
             <NavBar routes={routes} />
-          </Box>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 1,
-              pt: 2,
-              borderTop: 1,
-              borderColor: 'divider',
-            }}
-          >
-            <Tooltip title={isMusicPlaying ? '暂停音乐' : '播放音乐'}>
-              <IconButton onClick={toggleMusicPlay} size="small" sx={{ color: isMusicPlaying ? 'primary.main' : 'text.primary' }}>
-                {isMusicPlaying ? <Pause fontSize="small" /> : <MusicNote fontSize="small" />}
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={isDarkMode ? '亮色模式' : '暗色模式'}>
-              <IconButton onClick={toggleTheme} size="small" sx={{ color: 'text.primary' }}>
-                {isDarkMode ? <Brightness7 fontSize="small" /> : <Brightness4 fontSize="small" />}
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={isMiddleCollapsed ? '展开' : '折叠'}>
-              <IconButton onClick={() => { setIsMiddleCollapsed(!isMiddleCollapsed); setMobileMenuOpen(false); }} size="small" sx={{ color: 'text.primary' }}>
-                <KeyboardTab fontSize="small" sx={{ transform: isMiddleCollapsed ? 'rotate(0deg)' : 'rotate(180deg)', transition: 'transform 0.3s' }} />
-              </IconButton>
-            </Tooltip>
           </Box>
         </Box>
       </Drawer>

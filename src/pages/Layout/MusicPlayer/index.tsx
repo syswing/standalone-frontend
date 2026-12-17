@@ -1,20 +1,15 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   Box,
   Typography,
   Paper,
   IconButton,
   Slider,
-  Stack,
-  Card,
   CardMedia,
   List,
   ListItemButton,
   Divider,
-  Grid,
   styled,
-  CircularProgress,
-  Pagination,
   useTheme,
   TextField,
   InputAdornment,
@@ -23,13 +18,6 @@ import {
   useMediaQuery,
 } from '@mui/material'
 import {
-  PlayArrow,
-  Pause,
-  SkipNext,
-  SkipPrevious,
-  VolumeUp,
-  VolumeDown,
-  VolumeMute,
   Shuffle,
   Repeat,
   RepeatOne,
@@ -40,15 +28,7 @@ import {
 } from '@mui/icons-material'
 import { useAudio } from 'contexts/AudioContext'
 import { useLikedTracks } from './likedTracks'
-import { getPageSize, getTotalPages } from './paging'
-
-interface Track {
-  id: number
-  title: string
-  duration: number
-  cover: string
-  url: string
-}
+import { getPageSize } from './paging'
 
 const PlayerContainer = styled(Paper)(({ theme }) => ({
   position: 'relative',
@@ -57,6 +37,8 @@ const PlayerContainer = styled(Paper)(({ theme }) => ({
   background: 'transparent',
   color: theme.palette.mode === 'dark' ? 'white' : theme.palette.text.primary,
   height: '100%',
+  minHeight: 0,
+  boxSizing: 'border-box',
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden',
@@ -123,7 +105,6 @@ const CoverImage: React.FC<{ src?: string }> = ({ src }) => {
 
 const PlaylistItem = styled(ListItemButton)(({ theme }) => ({
   borderRadius: theme.spacing(1),
-  marginBottom: theme.spacing(1),
   '&:hover': {
     backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.04)',
   },
@@ -137,38 +118,161 @@ const PlaylistItem = styled(ListItemButton)(({ theme }) => ({
 
 type PlaylistTab = 'playlist' | 'liked'
 
+interface TrackRowProps {
+  track: { url: string; title: string; cover?: string; duration: number }
+  isCurrent: boolean
+  isPlayable: boolean
+  liked: boolean
+  isMobile: boolean
+  iconColor: string
+  onPlay: (track: { url: string }) => void
+  onToggleLiked: (track: { url: string; title: string; cover?: string; duration: number }) => void
+}
+
+const TrackRow = React.memo<TrackRowProps>(
+  ({ track, isCurrent, isPlayable, liked, isMobile, iconColor, onPlay, onToggleLiked }) => (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, pr: 0.5 }}>
+      <PlaylistItem
+        selected={isCurrent}
+        onClick={() => onPlay(track)}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          py: isMobile ? 0.75 : 1,
+          px: isMobile ? 1.25 : 1.5,
+          minHeight: isMobile ? 36 : 40,
+          backgroundColor: isCurrent ? 'rgba(255,255,255,0.1)' : 'transparent',
+          opacity: isPlayable ? 1 : 0.5,
+          cursor: isPlayable ? 'pointer' : 'default',
+        }}
+      >
+        <Typography variant="body2" noWrap>{track.title}</Typography>
+      </PlaylistItem>
+      <IconButton
+        size="small"
+        aria-label={liked ? '取消收藏' : '收藏'}
+        onClick={(event) => {
+          event.stopPropagation()
+          onToggleLiked(track)
+        }}
+        sx={{
+          color: liked ? '#e91e63' : iconColor,
+          opacity: liked ? 1 : 0.6,
+          p: isMobile ? 0.75 : 1,
+          '&:hover': { opacity: 1 },
+        }}
+      >
+        {liked ? <Favorite fontSize="small" /> : <FavoriteBorder fontSize="small" />}
+      </IconButton>
+    </Box>
+  ),
+)
+
+const TrackProgress: React.FC<{ isMobile: boolean; iconColor: string; sliderColor: string }> = ({
+  isMobile,
+  iconColor,
+  sliderColor,
+}) => {
+  const { audioRef, currentTrack } = useAudio()
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+
+    const updateTime = () => {
+      if (audioRef.current) {
+        setCurrentTime(audioRef.current.currentTime)
+      }
+    }
+    const updateDuration = () => {
+      if (audioRef.current?.duration && !isNaN(audioRef.current.duration)) {
+        setDuration(audioRef.current.duration)
+      }
+    }
+
+    const handleEnded = () => {
+      // 歌曲自然结束，由 AudioContext 处理下一曲
+      setCurrentTime(0)
+    }
+
+    audio.addEventListener('timeupdate', updateTime)
+    audio.addEventListener('loadedmetadata', updateDuration)
+    audio.addEventListener('ended', handleEnded)
+
+    return () => {
+      audio.removeEventListener('timeupdate', updateTime)
+      audio.removeEventListener('loadedmetadata', updateDuration)
+      audio.removeEventListener('ended', handleEnded)
+    }
+  }, [audioRef, currentTrack])
+
+  const formatTime = (time: number): string => {
+    if (!time || isNaN(time)) return '0:00'
+    const minutes = Math.floor(time / 60)
+    const seconds = Math.floor(time % 60)
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`
+  }
+
+  const handleProgressChange = (_: Event, value: number | number[]) => {
+    const newTime = value as number
+    setCurrentTime(newTime)
+  }
+
+  const handleProgressChangeCommitted = (_: Event | React.SyntheticEvent, value: number | number[]) => {
+    const newTime = value as number
+    if (audioRef.current) {
+      audioRef.current.currentTime = newTime
+    }
+  }
+
+  return (
+    <Box>
+      <Slider
+        value={currentTime}
+        min={0}
+        max={duration || 100}
+        onChange={handleProgressChange}
+        onChangeCommitted={handleProgressChangeCommitted}
+        sx={{
+          color: sliderColor,
+          ...(isMobile ? { '&.MuiSlider-root': { padding: '4px 0' } } : {}),
+          '& .MuiSlider-thumb': { width: isMobile ? 10 : 12, height: isMobile ? 10 : 12 },
+        }}
+      />
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: -0.5 }}>
+        <Typography variant="caption" sx={{ color: iconColor, opacity: 0.75 }}>{formatTime(currentTime)}</Typography>
+        <Typography variant="caption" sx={{ color: iconColor, opacity: 0.75 }}>{formatTime(duration)}</Typography>
+      </Box>
+    </Box>
+  )
+}
+
+const ROW_OVERSCAN = 12
+
 const MusicPlayer: React.FC = () => {
   const theme = useTheme()
   const isMobile = useMediaQuery('(max-width: 959.95px)')
   const pageSize = getPageSize(isMobile)
+  const rowHeight = isMobile ? 37 : 41
   const {
-    audioRef,
-    isMusicPlaying,
     playlist,
     currentTrack,
     currentTrackIndex,
-    volume,
-    setVolume,
     isPlaylistLoading,
     setQueue,
     playTrack,
-    togglePlay,
-    playNext,
-    playPrevious,
     repeatMode,
     setRepeatMode,
     isShuffleOn,
     setIsShuffleOn,
   } = useAudio()
 
-
-
   // 本地状态（仅UI相关）
-  const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
-  const [isMuted, setIsMuted] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [currentPage, setCurrentPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(pageSize)
+  const [scrollTop, setScrollTop] = useState(0)
+  const [viewportHeight, setViewportHeight] = useState(0)
   const [searchText, setSearchText] = useState('')
   const [activeTab, setActiveTab] = useState<PlaylistTab>('playlist')
   const { likedTracks, toggle: toggleLikedTrack, isLiked } = useLikedTracks()
@@ -195,150 +299,123 @@ const MusicPlayer: React.FC = () => {
   }, [activeTab, likedTracks, setQueue])
 
   const activeTracks = activeTab === 'playlist' ? filteredPlaylist : filteredLikedTracks
+  const visibleTracks = activeTracks.slice(0, visibleCount)
+  const hasMore = visibleCount < activeTracks.length
 
-  // 分页基于当前标签页 + 搜索结果
-  const totalPages = getTotalPages(activeTracks.length, pageSize)
-  const startIndex = (currentPage - 1) * pageSize
-  const currentPageTracks = activeTracks.slice(startIndex, startIndex + pageSize)
-
-  // 切换标签、搜索或断点变化时重置到第一页
+  // 切换标签、搜索或断点变化时重置已加载数量
   useEffect(() => {
-    setCurrentPage(1)
+    setVisibleCount(pageSize)
   }, [searchText, activeTab, pageSize])
 
-  // 收藏/取消收藏列表变化后，当前页可能越界
-  useEffect(() => {
-    if (currentPage > Math.max(totalPages, 1)) {
-      setCurrentPage(Math.max(totalPages, 1))
-    }
-  }, [currentPage, totalPages])
-
-  // 格式化时间
-  const formatTime = (time: number): string => {
-    if (!time || isNaN(time)) return '0:00'
-    const minutes = Math.floor(time / 60)
-    const seconds = Math.floor(time % 60)
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`
-  }
-
-  // 切换重复模式
-  const toggleRepeatMode = () => {
-    setRepeatMode((prev) => {
-      if (prev === 'off') return 'all'
-      if (prev === 'all') return 'one'
-      return 'off'
-    })
-  }
-
-  // 切换随机播放
-  const toggleShuffle = () => {
-    setIsShuffleOn((prev) => !prev)
-  }
-
-  // 处理进度条变化（实时更新UI）
-  const handleProgressChange = (_: Event, value: number | number[]) => {
-    const newTime = value as number
-    setCurrentTime(newTime)
-  }
-
-  // 处理进度条变化完成（用户释放滑块时更新音频）
-  const handleProgressChangeCommitted = (_: Event | React.SyntheticEvent, value: number | number[]) => {
-    const newTime = value as number
-    if (audioRef.current) {
-      audioRef.current.currentTime = newTime
-    }
-  }
-
-  // 处理音量变化
-  const handleVolumeChange = (_: Event, value: number | number[]) => {
-    const newVolume = value as number
-    setVolume(newVolume)
-    if (audioRef.current) {
-      audioRef.current.volume = newVolume / 100
-    }
-    if (newVolume === 0) {
-      setIsMuted(true)
-    } else {
-      setIsMuted(false)
-    }
-  }
-
-  // 切换静音
-  const toggleMute = () => {
-    setIsMuted((prev) => !prev)
-    if (audioRef.current) {
-      audioRef.current.muted = !isMuted
-    }
-  }
-
-  // 处理分页变化
-  const handlePageChange = (_: React.ChangeEvent<unknown>, page: number) => {
-    setCurrentPage(page)
-  }
-
-  // 播放列表标签下，当前歌曲变化时自动跳到对应页；手动翻页不触发
+  // 播放列表标签下，当前歌曲变化时确保对应歌曲已加载
   const lastAutoJumpedTrackRef = React.useRef(-1)
   useEffect(() => {
-    if (activeTab !== 'playlist') return
+    if (activeTab !== 'playlist' || searchText.trim()) return
     if (lastAutoJumpedTrackRef.current === currentTrackIndex) return
     lastAutoJumpedTrackRef.current = currentTrackIndex
-    setCurrentPage(Math.floor(currentTrackIndex / pageSize) + 1)
-  }, [activeTab, currentTrackIndex, pageSize])
+    if (currentTrackIndex >= 0) {
+      setVisibleCount((prev) => Math.max(prev, currentTrackIndex + 1))
+    }
+  }, [activeTab, currentTrackIndex, searchText])
 
-  // 音频事件监听（仅监听UI相关的事件）
+  const trackListRef = React.useRef<HTMLDivElement>(null)
+
   useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return
+    const list = trackListRef.current
+    if (!list || typeof ResizeObserver === 'undefined') return
+    const update = () => setViewportHeight(list.clientHeight)
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(list)
+    return () => ro.disconnect()
+  }, [isPlaylistLoading, playlist.length])
 
-    const updateTime = () => {
-      if (audioRef.current) {
-        setCurrentTime(audioRef.current.currentTime)
-      }
-    }
-    const updateDuration = () => {
-      if (audioRef.current?.duration && !isNaN(audioRef.current.duration)) {
-        setDuration(audioRef.current.duration)
-      }
-    }
-
-    const handleCanPlay = () => setIsLoading(false)
-    const handleWaiting = () => setIsLoading(true)
-    const handleError = () => setIsLoading(false)
-    const handleEnded = () => {
-      // 歌曲自然结束，由 AudioContext 处理下一曲
-      setCurrentTime(0)
-    }
-
-    audio.addEventListener('timeupdate', updateTime)
-    audio.addEventListener('loadedmetadata', updateDuration)
-    audio.addEventListener('canplay', handleCanPlay)
-    audio.addEventListener('waiting', handleWaiting)
-    audio.addEventListener('error', handleError)
-    audio.addEventListener('ended', handleEnded)
-
-    return () => {
-      audio.removeEventListener('timeupdate', updateTime)
-      audio.removeEventListener('loadedmetadata', updateDuration)
-      audio.removeEventListener('canplay', handleCanPlay)
-      audio.removeEventListener('waiting', handleWaiting)
-      audio.removeEventListener('error', handleError)
-      audio.removeEventListener('ended', handleEnded)
-    }
-  }, [audioRef, currentTrack])
-
-  const handleToggleLiked = (track: { url: string; title: string; cover?: string; duration: number }) => {
-    toggleLikedTrack({
-      url: track.url,
-      title: track.title,
-      cover: track.cover || '',
-      duration: track.duration,
-    })
+  const handleTrackListScroll = (event: React.UIEvent<HTMLElement>) => {
+    const el = event.currentTarget
+    setScrollTop(el.scrollTop)
+    if (el.clientHeight !== viewportHeight) setViewportHeight(el.clientHeight)
+    if (el.scrollHeight - el.scrollTop - el.clientHeight > 80) return
+    setVisibleCount((prev) => Math.min(prev + pageSize, activeTracks.length))
   }
 
-  const handlePlayTrack = (track: { url: string }) => {
-    const index = playlist.findIndex((item) => item.url === track.url)
-    if (index >= 0) {
-      playTrack(index)
+  // 首屏内容不足一屏时自动补足，保证列表可滚动以继续触发加载
+  useEffect(() => {
+    const list = trackListRef.current
+    if (!list || !hasMore) return
+    // jsdom 无布局，clientHeight 为 0
+    if (list.clientHeight === 0) return
+    if (list.scrollHeight <= list.clientHeight) {
+      setVisibleCount((prev) => Math.min(prev + pageSize, activeTracks.length))
+    }
+  }, [visibleCount, activeTracks.length, hasMore, pageSize])
+
+  const urlIndexMap = React.useMemo(() => {
+    const map = new Map<string, number>()
+    playlist.forEach((track, index) => {
+      if (!map.has(track.url)) map.set(track.url, index)
+    })
+    return map
+  }, [playlist])
+
+  const playTrackRef = React.useRef(playTrack)
+  playTrackRef.current = playTrack
+
+  const handleToggleLiked = React.useCallback(
+    (track: { url: string; title: string; cover?: string; duration: number }) => {
+      toggleLikedTrack({
+        url: track.url,
+        title: track.title,
+        cover: track.cover || '',
+        duration: track.duration,
+      })
+    },
+    [toggleLikedTrack],
+  )
+
+  const handlePlayTrack = React.useCallback(
+    (track: { url: string }) => {
+      const index = urlIndexMap.get(track.url)
+      if (index !== undefined) {
+        playTrackRef.current(index)
+      }
+    },
+    [urlIndexMap],
+  )
+
+  // 仅渲染视口附近的行；无布局信息（jsdom）时退化为全量渲染
+  const totalLoaded = visibleTracks.length
+  let windowStart = 0
+  let windowEnd = totalLoaded
+  if (viewportHeight > 0) {
+    const contentHeight = totalLoaded * rowHeight
+    const maxScroll = Math.max(0, contentHeight - viewportHeight)
+    const effectiveScrollTop = Math.min(scrollTop, maxScroll)
+    windowStart = Math.max(0, Math.floor(effectiveScrollTop / rowHeight) - ROW_OVERSCAN)
+    windowEnd = Math.min(totalLoaded, Math.ceil((effectiveScrollTop + viewportHeight) / rowHeight) + ROW_OVERSCAN)
+    if (windowEnd <= windowStart) windowEnd = Math.min(totalLoaded, windowStart + 1)
+  }
+  const windowedTracks = visibleTracks.slice(windowStart, windowEnd)
+  const topSpacerHeight = viewportHeight > 0 ? windowStart * rowHeight : 0
+  const bottomSpacerHeight = viewportHeight > 0 ? Math.max(0, (totalLoaded - windowEnd) * rowHeight) : 0
+
+  const playMode: 'repeat-all' | 'repeat-one' | 'shuffle' = isShuffleOn
+    ? 'shuffle'
+    : repeatMode === 'one'
+      ? 'repeat-one'
+      : 'repeat-all'
+
+  const playModeLabel =
+    playMode === 'shuffle' ? '随机播放' : playMode === 'repeat-one' ? '单曲循环' : '列表循环'
+
+  const handlePlayModeClick = () => {
+    if (playMode === 'repeat-all') {
+      setRepeatMode('one')
+    } else if (playMode === 'repeat-one') {
+      setIsShuffleOn(true)
+      setRepeatMode('all')
+    } else {
+      setIsShuffleOn(false)
+      setRepeatMode('all')
     }
   }
 
@@ -351,7 +428,8 @@ const MusicPlayer: React.FC = () => {
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          minHeight: '400px',
+          height: '100%',
+          minHeight: 0,
         }}
       >
         <Typography variant="h6">加载播放列表中...</Typography>
@@ -367,7 +445,8 @@ const MusicPlayer: React.FC = () => {
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          minHeight: '400px',
+          height: '100%',
+          minHeight: 0,
         }}
       >
         <Typography variant="h6">暂无音乐</Typography>
@@ -375,251 +454,197 @@ const MusicPlayer: React.FC = () => {
     )
   }
 
-    const iconColor = theme.palette.mode === 'dark' ? 'white' : theme.palette.text.primary
+  const iconColor = theme.palette.mode === 'dark' ? 'white' : theme.palette.text.primary
+  const sliderColor = theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main
+
+  const titleNode = (
+    <Typography
+      variant={isMobile ? 'subtitle1' : 'h5'}
+      component="h2"
+      noWrap
+      sx={{ fontWeight: 600, lineHeight: 1.3 }}
+    >
+      {currentTrack?.title}
+    </Typography>
+  )
+
+  const titleRow = (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>{titleNode}</Box>
+      <IconButton
+        data-testid="play-mode-button"
+        data-play-mode={playMode}
+        size="small"
+        aria-label={`播放模式：${playModeLabel}`}
+        onClick={handlePlayModeClick}
+        sx={{
+          color: '#fff',
+          p: isMobile ? 0.25 : 0.5,
+          flexShrink: 0,
+        }}
+      >
+        {playMode === 'shuffle' ? (
+          <Shuffle sx={{ fontSize: isMobile ? 16 : 20 }} />
+        ) : playMode === 'repeat-one' ? (
+          <RepeatOne sx={{ fontSize: isMobile ? 16 : 20 }} />
+        ) : (
+          <Repeat sx={{ fontSize: isMobile ? 16 : 20 }} />
+        )}
+      </IconButton>
+    </Box>
+  )
+
+  const progressNode = (
+    <TrackProgress isMobile={isMobile} iconColor={iconColor} sliderColor={sliderColor} />
+  )
 
   return (
-    <PlayerContainer>
+    <PlayerContainer data-testid="music-player" sx={{ p: isMobile ? 1.5 : 2.5 }}>
       {/* 内容层：置于背景之上 */}
       <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
-      {/* 上半部分：封面 + 控制 */}
-      <Box sx={{ flexShrink: 0 }}>
-        <Grid container spacing={3}>
-          {/* 左侧封面和控制 */}
-          <Grid item xs={12} md={4}>
-            <Card sx={{ height: '100%', backgroundColor: 'transparent', boxShadow: 'none' }}>
+        {/* 上半部分：封面 + 控制 */}
+        <Box sx={{ flexShrink: 0 }}>
+          <Box sx={{ display: 'flex', gap: isMobile ? 1.5 : 2.5, alignItems: isMobile ? 'center' : 'flex-start' }}>
+            {/* 封面 */}
+            <Box data-testid="album-cover" sx={{ width: isMobile ? 88 : 200, flexShrink: 0 }}>
               <CoverImage src={currentTrack?.cover} />
-            </Card>
-          </Grid>
+            </Box>
 
-          {/* 右侧播放控制 */}
-          <Grid item xs={12} md={8}>
-            <Box sx={{ mb: 3 }}>
-              <Typography variant="h5" component="h2" gutterBottom>
-                {currentTrack?.title}
+            {/* 桌面端与移动端都只保留标题和进度，播放控制已在顶部导航 */}
+            <Box
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: isMobile ? 'center' : 'space-between',
+                gap: isMobile ? 0.5 : 0,
+              }}
+            >
+              {titleRow}
+              {progressNode}
+            </Box>
+          </Box>
+
+          <Divider sx={{ my: isMobile ? 1 : 2, borderColor: 'rgba(255,255,255,0.2)' }} />
+        </Box>
+
+        {/* 下半部分：播放列表 - 自适应剩余高度 */}
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+          {/* 播放列表 / 最近爱听 切换 */}
+          <Tabs
+            value={activeTab}
+            onChange={(_, value: PlaylistTab) => setActiveTab(value)}
+            variant="fullWidth"
+            sx={{
+              mb: 1,
+              flexShrink: 0,
+              minHeight: 34,
+              '& .MuiTab-root': { color: iconColor, minHeight: 34, py: 0.5, fontSize: '0.8125rem' },
+              '& .Mui-selected': {
+                color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+              },
+              '& .MuiTabs-indicator': {
+                backgroundColor: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
+              },
+            }}
+          >
+            <Tab value="playlist" label={`播放列表 (${filteredPlaylist.length})`} />
+            <Tab value="liked" label={`最近爱听 (${filteredLikedTracks.length})`} />
+          </Tabs>
+
+          {/* 搜索框 */}
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="搜索歌曲..."
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            variant="outlined"
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ color: iconColor, opacity: 0.7 }} />
+                </InputAdornment>
+              ),
+            }}
+            sx={{
+              mb: 1,
+              flexShrink: 0,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '24px',
+                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                color: iconColor,
+                '& input': { py: isMobile ? '6px' : '8px' },
+                '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.2)' },
+                '&:hover fieldset': { borderColor: 'rgba(255, 255, 255, 0.4)' },
+                '&.Mui-focused fieldset': { borderColor: theme.palette.primary.main },
+              },
+              '& .MuiInputBase-input::placeholder': { color: iconColor, opacity: 0.5 },
+            }}
+          />
+
+          {/* 空列表提示 */}
+          {activeTracks.length === 0 && (
+            <Box sx={{ py: 4, textAlign: 'center' }}>
+              <Typography variant="body2" sx={{ opacity: 0.6, color: iconColor }}>
+                {searchText
+                  ? `没有找到匹配 "${searchText}" 的歌曲`
+                  : '还没有收藏歌曲，点击歌曲右侧的心形按钮添加'}
               </Typography>
             </Box>
-
-            {/* 进度条 */}
-            <Box sx={{ mb: 2, px: 1 }}>
-              <Slider
-                value={currentTime}
-                min={0}
-                max={duration || 100}
-                onChange={handleProgressChange}
-                onChangeCommitted={handleProgressChangeCommitted}
-                sx={{
-                  color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
-                  '& .MuiSlider-thumb': { width: 12, height: 12 },
-                }}
-              />
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="caption">{formatTime(currentTime)}</Typography>
-                <Typography variant="caption">{formatTime(duration)}</Typography>
-              </Box>
-            </Box>
-
-            {/* 控制按钮 */}
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, mb: 2 }}>
-              <IconButton onClick={toggleShuffle} sx={{ color: isShuffleOn ? theme.palette.primary.main : iconColor }}>
-                <Shuffle sx={{ fontSize: 20 }} />
-              </IconButton>
-              <IconButton onClick={playPrevious} sx={{ color: iconColor }}>
-                <SkipPrevious sx={{ fontSize: 30 }} />
-              </IconButton>
-              <IconButton
-                onClick={togglePlay}
-                disabled={isLoading}
-                sx={{
-                  backgroundColor: theme.palette.mode === 'dark' ? 'white' : theme.palette.primary.main,
-                  color: theme.palette.mode === 'dark' ? '#667eea' : 'white',
-                  '&:hover': {
-                    backgroundColor: theme.palette.mode === 'dark' ? '#f0f0f0' : theme.palette.primary.dark,
-                  },
-                  width: 50,
-                  height: 50,
-                }}
-              >
-                {isLoading ? (
-                  <CircularProgress size={24} sx={{ color: 'inherit' }} />
-                ) : isMusicPlaying ? (
-                  <Pause sx={{ fontSize: 30 }} />
-                ) : (
-                  <PlayArrow sx={{ fontSize: 30 }} />
-                )}
-              </IconButton>
-              <IconButton onClick={playNext} sx={{ color: iconColor }}>
-                <SkipNext sx={{ fontSize: 30 }} />
-              </IconButton>
-              <IconButton onClick={toggleRepeatMode} sx={{ color: repeatMode !== 'off' ? theme.palette.primary.main : iconColor }}>
-                {repeatMode === 'one' ? <RepeatOne sx={{ fontSize: 20 }} /> : <Repeat sx={{ fontSize: 20 }} />}
-              </IconButton>
-            </Box>
-
-            {/* 音量控制 */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, px: 1 }}>
-              <IconButton onClick={toggleMute} size="small" sx={{ color: iconColor }}>
-                {isMuted || volume === 0 ? <VolumeMute sx={{ fontSize: 20 }} /> : volume < 50 ? <VolumeDown sx={{ fontSize: 20 }} /> : <VolumeUp sx={{ fontSize: 20 }} />}
-              </IconButton>
-              <Slider
-                value={isMuted ? 0 : volume}
-                min={0}
-                max={100}
-                onChange={handleVolumeChange}
-                sx={{
-                  color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
-                  maxWidth: 200,
-                  '& .MuiSlider-thumb': { width: 12, height: 12 },
-                }}
-              />
-            </Box>
-          </Grid>
-        </Grid>
-
-        <Divider sx={{ my: 2, borderColor: 'rgba(255,255,255,0.2)' }} />
-      </Box>
-
-      {/* 下半部分：播放列表 - 自适应剩余高度 */}
-      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-        {/* 播放列表 / 最近爱听 切换 */}
-        <Tabs
-          value={activeTab}
-          onChange={(_, value: PlaylistTab) => setActiveTab(value)}
-          variant="fullWidth"
-          sx={{
-            mb: 1.5,
-            flexShrink: 0,
-            minHeight: 36,
-            '& .MuiTab-root': { color: iconColor, minHeight: 36, fontSize: '0.875rem' },
-            '& .Mui-selected': {
-              color: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
-            },
-            '& .MuiTabs-indicator': {
-              backgroundColor: theme.palette.mode === 'dark' ? '#fff' : theme.palette.primary.main,
-            },
-          }}
-        >
-          <Tab value="playlist" label="播放列表" />
-          <Tab value="liked" label={`最近爱听 (${likedTracks.length})`} />
-        </Tabs>
-
-        {/* 搜索框 */}
-        <TextField
-          fullWidth
-          size="small"
-          placeholder="搜索歌曲..."
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-          variant="outlined"
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon sx={{ color: iconColor, opacity: 0.7 }} />
-              </InputAdornment>
-            ),
-          }}
-          sx={{
-            mb: 2,
-            flexShrink: 0,
-            '& .MuiOutlinedInput-root': {
-              borderRadius: '24px',
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
-              color: iconColor,
-              '& fieldset': { borderColor: 'rgba(255, 255, 255, 0.2)' },
-              '&:hover fieldset': { borderColor: 'rgba(255, 255, 255, 0.4)' },
-              '&.Mui-focused fieldset': { borderColor: theme.palette.primary.main },
-            },
-            '& .MuiInputBase-input::placeholder': { color: iconColor, opacity: 0.5 },
-          }}
-        />
-
-        <Box sx={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
-          <Typography variant="h6">
-            {searchText
-              ? `搜索结果 (${activeTracks.length})`
-              : activeTab === 'playlist'
-                ? '播放列表'
-                : '最近爱听'}
-          </Typography>
-          {totalPages > 1 && (
-            <Pagination
-              count={totalPages}
-              page={currentPage}
-              onChange={handlePageChange}
-              color="primary"
-              size="small"
-              sx={{
-                '& .MuiPaginationItem-root': { color: iconColor },
-                '& .MuiPaginationItem-page.Mui-selected': {
-                  backgroundColor: theme.palette.mode === 'dark' ? 'white' : theme.palette.primary.main,
-                  color: theme.palette.mode === 'dark' ? '#667eea' : 'white',
-                  '&:hover': {
-                    backgroundColor: theme.palette.mode === 'dark' ? '#f0f0f0' : theme.palette.primary.dark,
-                  },
-                },
-              }}
-            />
           )}
-        </Box>
 
-        {/* 空列表提示 */}
-        {activeTracks.length === 0 && (
-          <Box sx={{ py: 4, textAlign: 'center' }}>
-            <Typography variant="body2" sx={{ opacity: 0.6 }}>
-              {searchText
-                ? `没有找到匹配 "${searchText}" 的歌曲`
-                : '还没有收藏歌曲，点击歌曲右侧的心形按钮添加'}
-            </Typography>
+          {/* 歌曲列表 - 仅此区域滚动，接近底部时加载下一批 */}
+          <Box
+            ref={trackListRef}
+            data-testid="music-track-list"
+            onScroll={handleTrackListScroll}
+            sx={{
+              flex: 1,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              minHeight: 0,
+              overscrollBehavior: 'contain',
+              WebkitOverflowScrolling: 'touch',
+              pr: 0.5,
+            }}
+          >
+            <List disablePadding>
+              {topSpacerHeight > 0 && <Box sx={{ height: topSpacerHeight }} />}
+              {windowedTracks.map((track, index) => {
+                const globalIndex = windowStart + index
+                const isPlayable = urlIndexMap.has(track.url)
+                const isCurrent = currentTrack?.url === track.url
+                const liked = isLiked(track.url)
+                return (
+                  <React.Fragment key={track.url || `${track.title}-${globalIndex}`}>
+                    <TrackRow
+                      track={track}
+                      isCurrent={isCurrent}
+                      isPlayable={isPlayable}
+                      liked={liked}
+                      isMobile={isMobile}
+                      iconColor={iconColor}
+                      onPlay={handlePlayTrack}
+                      onToggleLiked={handleToggleLiked}
+                    />
+                    {globalIndex < totalLoaded - 1 && <Divider />}
+                  </React.Fragment>
+                )
+              })}
+              {bottomSpacerHeight > 0 && <Box sx={{ height: bottomSpacerHeight }} />}
+            </List>
+            {activeTracks.length > 0 && (
+              <Typography
+                variant="caption"
+                sx={{ display: 'block', textAlign: 'center', py: 1, opacity: 0.5, color: iconColor }}
+              >
+                {hasMore ? '继续向下滚动加载更多' : `已显示全部 ${activeTracks.length} 首`}
+              </Typography>
+            )}
           </Box>
-        )}
-
-        {/* 歌曲列表 - 按可用高度在区域内滚动 */}
-        <Box sx={{ flex: 1, overflowY: 'auto', minHeight: 0, maxHeight: isMobile ? '40dvh' : '52vh' }}>
-          <List>
-            {currentPageTracks.map((track, index) => {
-              const playIndex = playlist.findIndex((item) => item.url === track.url)
-              const isPlayable = playIndex >= 0
-              const isCurrent = currentTrack?.url === track.url
-              const liked = isLiked(track.url)
-              return (
-                <React.Fragment key={track.url || `${track.title}-${startIndex + index}`}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, pr: 0.5 }}>
-                    <PlaylistItem
-                      selected={isCurrent}
-                      onClick={() => handlePlayTrack(track)}
-                      sx={{
-                        flex: 1,
-                        minWidth: 0,
-                        mb: 0,
-                        backgroundColor: isCurrent ? 'rgba(255,255,255,0.1)' : 'transparent',
-                        opacity: isPlayable ? 1 : 0.5,
-                        cursor: isPlayable ? 'pointer' : 'default',
-                      }}
-                    >
-                      <Typography variant="body2" noWrap>{track.title}</Typography>
-                    </PlaylistItem>
-                    <IconButton
-                      size="small"
-                      aria-label={liked ? '取消收藏' : '收藏'}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        handleToggleLiked(track)
-                      }}
-                      sx={{
-                        color: liked ? '#e91e63' : iconColor,
-                        opacity: liked ? 1 : 0.6,
-                        '&:hover': { opacity: 1 },
-                      }}
-                    >
-                      {liked ? <Favorite fontSize="small" /> : <FavoriteBorder fontSize="small" />}
-                    </IconButton>
-                  </Box>
-                  {index < currentPageTracks.length - 1 && <Divider />}
-                </React.Fragment>
-              )
-            })}
-          </List>
         </Box>
-      </Box>
       </Box>
     </PlayerContainer>
   )

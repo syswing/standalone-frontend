@@ -10,8 +10,8 @@ import RightPanel from './RightPanel'
 import MusicBackground from './MusicPlayer/MusicBackground'
 import MeteorShader from './MeteorShader'
 import SparkleEffect from './SparkleEffect'
-import { useAudio } from 'contexts/AudioContext'
 import RotatePrompt from './RotatePrompt'
+import { applyThemeColor } from '../../utils/themeColor'
 
 export default function Layout() {
   const dispatch = useDispatch()
@@ -31,15 +31,12 @@ export default function Layout() {
     return savedTheme === 'dark'
   })
   const [isMiddleCollapsed, setIsMiddleCollapsed] = useState(false)
-  const [showMusicPlayer, setShowMusicPlayer] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileTocOpen, setMobileTocOpen] = useState(false)
 
-  // 使用 AudioContext
-  const { audioRef, isMusicPlaying } = useAudio()
-
   const location = useLocation()
   const showMusicBackground = location.pathname.startsWith('/music')
+  const isMusicRoute = location.pathname === '/music'
 
   const prefersReducedMotion = useMemo(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
@@ -106,35 +103,18 @@ export default function Layout() {
   // 保存主题设置到 localStorage
   useEffect(() => {
     localStorage.setItem('theme', isDarkMode ? 'dark' : 'light')
-    // 更新 body 背景色和 Safari 主题色
+    // 更新 body 背景色和 Safari 主题色（与页面背景色一致，避免底部出现分界线）
     const bgColor = isDarkMode ? '#0f172a' : '#ffffff'
     document.body.style.backgroundColor = bgColor
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bgColor)
-  }, [isDarkMode])
+    // 让原生滚动条/表单控件跟随主题，避免暗色下滚动条与背景融为一体
+    document.documentElement.style.colorScheme = isDarkMode ? 'dark' : 'light'
+    document.documentElement.classList.toggle('dark-theme', isDarkMode)
+    applyThemeColor(bgColor)
+  }, [isDarkMode, theme])
 
-  // 切换主题 
+  // 切换主题
   const toggleTheme = () => {
     setIsDarkMode(!isDarkMode)
-  }
-
-  // 控制音频播放/暂停
-  const toggleMusicPlay = () => {
-    const audio = audioRef.current
-    if (!audio) {
-      console.error('Audio element not found')
-      return
-    }
-
-    console.log('togglePlay', audioRef, 'isMusicPlaying:', isMusicPlaying)
-
-    if (isMusicPlaying) {
-      audio.pause()
-    } else {
-      audio.play().catch((error) => {
-        console.error('播放失败:', error)
-      })
-    }
-    setShowMusicPlayer(!showMusicPlayer)
   }
 
   // 获取背景图片URL
@@ -162,38 +142,48 @@ export default function Layout() {
   const isTablet = size.width >= 960 && size.width < 1280
   const isDesktop = size.width >= 1280 && !isMiddleCollapsed
 
-  // 移动端：让 body/#root 自然滚动，使 iOS 地址栏能缩回
+  // 移动端：音乐页锁定视口（仅列表内部滚动），其余页面让 body/#root 自然滚动以支持 iOS 地址栏缩回
   useEffect(() => {
-    if (isMobile) {
+    if (!isMobile) return
+    const root = document.getElementById('root')
+    if (isMusicRoute) {
+      document.body.style.overflow = 'hidden'
+      document.documentElement.style.overflow = 'hidden'
+      if (root) {
+        root.style.height = '100%'
+        root.style.overflow = 'hidden'
+      }
+    } else {
       document.body.style.overflow = 'visible'
       document.documentElement.style.overflow = 'visible'
-      const root = document.getElementById('root')
       if (root) {
         root.style.height = 'auto'
         root.style.overflow = 'visible'
       }
-      return () => {
-        document.body.style.overflow = ''
-        document.documentElement.style.overflow = ''
-        if (root) {
-          root.style.height = ''
-          root.style.overflow = ''
-        }
+    }
+    return () => {
+      document.body.style.overflow = ''
+      document.documentElement.style.overflow = ''
+      if (root) {
+        root.style.height = ''
+        root.style.overflow = ''
       }
     }
-  }, [isMobile])
+  }, [isMobile, isMusicRoute])
 
   return (
     <ThemeProvider theme={theme}>
       <Box
         sx={{
           width: '100%',
-          height: isMobile ? 'auto' : 'var(--app-height, 100dvh)',
-          minHeight: isMobile ? '100dvh' : undefined,
+          height: isMobile
+            ? (isMusicRoute ? 'var(--app-height, 100dvh)' : 'auto')
+            : 'var(--app-height, 100dvh)',
+          minHeight: isMobile ? (isMusicRoute ? 0 : '100dvh') : undefined,
           backgroundColor: theme.palette.background.default,
           display: 'flex',
           justifyContent: isTablet ? 'center' : 'flex-start',
-          overflow: isMobile ? 'visible' : 'hidden',
+          overflow: isMobile ? (isMusicRoute ? 'hidden' : 'visible') : 'hidden',
         }}
       >
         {/* 随音乐跳动的频谱背景：固定在屏幕底部、横向铺满 */}
@@ -216,10 +206,6 @@ export default function Layout() {
             backgroundImageUrl={backgroundImageUrl}
             isDarkMode={isDarkMode}
             widths={{ ...widths, left: isDesktop ? '100%' : widths.left }}
-            toggleTheme={toggleTheme}
-            toggleMusicPlay={toggleMusicPlay}
-            isMusicPlaying={isMusicPlaying}
-            setIsMiddleCollapsed={setIsMiddleCollapsed}
           />
         </Box>
 
@@ -242,8 +228,6 @@ export default function Layout() {
             routes={routes}
             backgroundImageUrl={backgroundImageUrl}
             toggleTheme={toggleTheme}
-            toggleMusicPlay={toggleMusicPlay}
-            isMusicPlaying={isMusicPlaying}
             isMiddleCollapsed={isMiddleCollapsed}
             setIsMiddleCollapsed={setIsMiddleCollapsed}
           />

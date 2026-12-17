@@ -6,6 +6,9 @@ import App from './App'
 import reportWebVitals from './reportWebVitals'
 import store from './store'
 import { Provider } from 'react-redux'
+import { applyThemeColor } from './utils/themeColor'
+
+applyThemeColor(localStorage.getItem('theme') === 'dark' ? '#0f172a' : '#ffffff')
 
 const MuiProviders = lazy(() => import('./MuiProviders'))
 

@@ -94,6 +94,30 @@ const renderQueuePlayer = async () => {
   await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('3'))
 }
 
+const MuteProbe: React.FC = () => {
+  const { isMuted, toggleMute } = useAudio()
+  return <button onClick={toggleMute}>{isMuted ? 'muted' : 'unmuted'}</button>
+}
+
+describe('静音状态', () => {
+  test('切换静音同步到 audio 元素', async () => {
+    const { container } = render(
+      <AudioProvider>
+        <MuteProbe />
+      </AudioProvider>,
+    )
+    const audio = container.querySelector('audio') as HTMLAudioElement
+    expect(audio.muted).toBe(false)
+
+    fireEvent.click(screen.getByText('unmuted'))
+    await waitFor(() => expect(audio.muted).toBe(true))
+    expect(screen.getByText('muted')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('muted'))
+    await waitFor(() => expect(audio.muted).toBe(false))
+  })
+})
+
 describe('播放队列', () => {
   test('设置队列后，下一首按队列顺序播放', async () => {
     await renderQueuePlayer()

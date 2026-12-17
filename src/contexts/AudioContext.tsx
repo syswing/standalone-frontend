@@ -13,6 +13,9 @@ interface AudioContextType {
   setCurrentTrackIndex: React.Dispatch<React.SetStateAction<number>>
   volume: number
   setVolume: React.Dispatch<React.SetStateAction<number>>
+  isMuted: boolean
+  setIsMuted: React.Dispatch<React.SetStateAction<boolean>>
+  toggleMute: () => void
   isPlaylistLoading: boolean
   /** 指定后，下一首/上一首和自动续播都只在这个列表内循环；null 表示按主播放列表。 */
   queue: QueueItem[] | null
@@ -54,6 +57,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [playlist, setPlaylist] = useState<Track[]>([])
   const [currentTrackIndex, setCurrentTrackIndex] = useState(0)
   const [volume, setVolume] = useState(70)
+  const [isMuted, setIsMuted] = useState(false)
   const [isPlaylistLoading, setIsPlaylistLoading] = useState(true)
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off')
   const [isShuffleOn, setIsShuffleOn] = useState(false)
@@ -71,6 +75,14 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       audioRef.current.volume = volume / 100
     }
   }, [volume])
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.muted = isMuted
+    }
+  }, [isMuted])
+
+  const toggleMute = () => setIsMuted((prev) => !prev)
 
   // 获取播放列表（只在组件挂载时执行一次）
   useEffect(() => {
@@ -292,6 +304,9 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCurrentTrackIndex,
         volume,
         setVolume,
+        isMuted,
+        setIsMuted,
+        toggleMute,
         isPlaylistLoading,
         queue,
         setQueue,

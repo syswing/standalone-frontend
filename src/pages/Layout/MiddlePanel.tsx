@@ -1,10 +1,11 @@
 import React from 'react'
-import { Box, Container, Grid, Card, IconButton, Button, Tooltip } from '@mui/material'
+import { Box, Container, Grid, Card, IconButton, Button, Tooltip, Divider } from '@mui/material'
 import { Outlet, Link, useLocation, matchPath } from 'react-router-dom'
 import MenuIcon from '@mui/icons-material/Menu'
 import TocIcon from '@mui/icons-material/Toc'
-import { Pause, MusicNote, Brightness4, Brightness7 } from '@mui/icons-material'
+import { Brightness4, Brightness7 } from '@mui/icons-material'
 import KeyboardTab from '@mui/icons-material/KeyboardTab'
+import PlayerControls from './PlayerControls'
 
 interface MiddlePanelProps {
   isMobile: boolean
@@ -17,8 +18,6 @@ interface MiddlePanelProps {
   routes: any[]
   backgroundImageUrl: string
   toggleTheme: () => void
-  toggleMusicPlay: () => void
-  isMusicPlaying: boolean
   isMiddleCollapsed: boolean
   setIsMiddleCollapsed: (collapsed: boolean) => void
 }
@@ -34,14 +33,62 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
   routes,
   backgroundImageUrl,
   toggleTheme,
-  toggleMusicPlay,
-  isMusicPlaying,
   isMiddleCollapsed,
   setIsMiddleCollapsed,
 }) => {
   const location = useLocation()
+  const isMusicRoute = location.pathname === '/music'
   const activeRoutes = routes.filter((r: any) => !r.isDeleted && r.isActive)
   const glassBg = isDarkMode ? 'rgba(0, 0, 0, 0.75)' : 'transparent'
+  const navIconSize = isMobile ? 18 : 20
+
+  const themeToggleButton = (
+    <Tooltip title={isDarkMode ? '亮色模式' : '暗色模式'}>
+      <IconButton
+        aria-label={isDarkMode ? '切换到亮色模式' : '切换到暗色模式'}
+        onClick={toggleTheme}
+        size="small"
+        sx={{
+          p: 0.5,
+          flexShrink: 0,
+          color: 'text.primary',
+          transition: 'all 0.3s',
+          '&:hover': isMobile ? undefined : { transform: 'scale(1.15) rotate(180deg)' },
+        }}
+      >
+        {isDarkMode ? (
+          <Brightness7 sx={{ fontSize: navIconSize }} />
+        ) : (
+          <Brightness4 sx={{ fontSize: navIconSize }} />
+        )}
+      </IconButton>
+    </Tooltip>
+  )
+
+  const collapseButton = (
+    <Tooltip title={isMiddleCollapsed ? '展开' : '收起'}>
+      <IconButton
+        aria-label={isMiddleCollapsed ? '展开' : '收起'}
+        onClick={() => setIsMiddleCollapsed(!isMiddleCollapsed)}
+        size="small"
+        sx={{
+          p: 0.5,
+          flexShrink: 0,
+          color: 'text.primary',
+          transition: 'all 0.3s',
+          '&:hover': isMobile ? undefined : { transform: 'scale(1.15)' },
+        }}
+      >
+        <KeyboardTab
+          sx={{
+            fontSize: navIconSize,
+            transform: isMiddleCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
+            transition: 'transform 0.3s',
+          }}
+        />
+      </IconButton>
+    </Tooltip>
+  )
 
   // 移动端：body 滚动，固定毛玻璃背景，sticky 导航条
   if (isMobile) {
@@ -49,11 +96,14 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
 
     return (
       <>
-        {/* 固定背景 + 毛玻璃遮罩 */}
+        {/* 固定背景 + 毛玻璃遮罩；iOS Safari 的 lvh 不含底部工具栏区域，额外延伸避免底部露出根背景色形成分界线 */}
         <Box
           sx={{
             position: 'fixed',
-            inset: 0,
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 'calc(100lvh + 140px)',
             zIndex: 0,
             backgroundImage: backgroundImageUrl ? `url(${backgroundImageUrl})` : 'none',
             backgroundSize: 'cover',
@@ -70,24 +120,35 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
           />
         </Box>
 
-        {/* 可滚动内容 */}
+        {/* 可滚动内容：音乐页固定视口高度，其余页面自然滚动 */}
         <Box
           sx={{
             position: 'relative',
             zIndex: 1,
-            minHeight: '100dvh',
+            ...(isMusicRoute
+              ? {
+                  height: 'var(--app-height, 100dvh)',
+                  minHeight: 0,
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }
+              : { minHeight: '100dvh' }),
           }}
         >
           {/* 移动端顶部导航栏 - sticky，不随内容滚动 */}
           <Box
+            data-testid="middle-nav"
             sx={{
               position: 'sticky',
               top: 0,
               zIndex: 1100,
+              flexShrink: 0,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              px: 1.5,
+              gap: 0.25,
+              px: 1,
               height: 48,
               backgroundColor: 'transparent',
               borderBottom: `1px solid ${theme.palette.divider}`,
@@ -95,22 +156,33 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
             }}
           >
             <IconButton
-              color="primary"
               aria-label="menu"
               onClick={() => setMobileMenuOpen(true)}
+              size="small"
+              sx={{ p: 0.5, flexShrink: 0, color: '#fff' }}
             >
-              <MenuIcon />
+              <MenuIcon sx={{ fontSize: 20 }} />
             </IconButton>
 
-            {currentBlog.tocContent && (
-              <IconButton
-                color="secondary"
-                aria-label="toc"
-                onClick={() => setMobileTocOpen(true)}
-              >
-                <TocIcon />
-              </IconButton>
-            )}
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'center', px: 0.25 }}>
+              <PlayerControls isMobile />
+            </Box>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, flexShrink: 0 }}>
+              {currentBlog.tocContent && (
+                <IconButton
+                  color="secondary"
+                  aria-label="toc"
+                  onClick={() => setMobileTocOpen(true)}
+                  size="small"
+                  sx={{ p: 0.5, flexShrink: 0 }}
+                >
+                  <TocIcon sx={{ fontSize: 20 }} />
+                </IconButton>
+              )}
+              {themeToggleButton}
+              {collapseButton}
+            </Box>
           </Box>
 
           {/* 页面内容 */}
@@ -119,16 +191,43 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
               maxWidth={'xl'}
               style={{
                 width: '100%',
-                padding: '10px',
+                boxSizing: 'border-box',
+                padding: isMusicRoute
+                  ? '8px 10px calc(8px + env(safe-area-inset-bottom))'
+                  : '10px',
+                ...(isMusicRoute
+                  ? { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+                  : {}),
               }}
             >
-              <Grid className="pt-2" container spacing={1}>
-                <Grid item xs={12}>
+              <Grid
+                className={isMusicRoute ? undefined : 'pt-2'}
+                container
+                spacing={isMusicRoute ? 0 : 1}
+                sx={isMusicRoute ? { flex: 1, minHeight: 0, height: '100%', width: '100%' } : undefined}
+              >
+                <Grid
+                  item
+                  xs={12}
+                  sx={isMusicRoute ? { height: '100%', minHeight: 0, display: 'flex' } : undefined}
+                >
                   <Card
                     style={{
                       backgroundColor: 'transparent',
                       boxShadow: 'none',
                     }}
+                    sx={
+                      isMusicRoute
+                        ? {
+                            width: '100%',
+                            height: '100%',
+                            minHeight: 0,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            boxSizing: 'border-box',
+                          }
+                        : undefined
+                    }
                   >
                     <Outlet />
                   </Card>
@@ -184,6 +283,7 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
       >
         {/* 桌面端顶部导航栏 - sticky */}
         <Box
+          data-testid="middle-nav"
           sx={{
             flexShrink: 0,
             borderBottom: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.15)'}`,
@@ -199,125 +299,98 @@ const MiddlePanel: React.FC<MiddlePanelProps> = ({
               zIndex: 1,
               display: 'flex',
               alignItems: 'center',
-              gap: 0.5,
+              gap: 1,
               px: 2.5,
-              py: 1,
-              overflowX: 'auto',
-              '&::-webkit-scrollbar': { height: 0 },
+              py: 0.75,
+              minHeight: 52,
             }}
           >
-            {activeRoutes.map((route: any) => {
-              const matched = !!matchPath({ path: route.path, end: false }, location.pathname)
-              return (
-                <Button
-                  key={route.id}
-                  component={Link}
-                  to={route.path}
-                  disableRipple
-                  sx={{
-                    minWidth: 'auto',
-                    px: 1.5,
-                    py: 0.5,
-                    borderRadius: 2,
-                    fontSize: '0.8125rem',
-                    fontWeight: matched ? 600 : 400,
-                    color: matched ? '#fff' : 'text.primary',
-                    bgcolor: matched ? 'primary.main' : 'transparent',
-                    '&:hover': {
-                      bgcolor: matched ? 'primary.dark' : 'action.hover',
-                    },
-                    textTransform: 'none',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  {route.title || route.name}
-                </Button>
-              )
-            })}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.5,
+                flex: 1,
+                minWidth: 0,
+                overflowX: 'auto',
+                '&::-webkit-scrollbar': { height: 0 },
+              }}
+            >
+              {activeRoutes.map((route: any) => {
+                const matched = !!matchPath({ path: route.path, end: false }, location.pathname)
+                return (
+                  <Button
+                    key={route.id}
+                    component={Link}
+                    to={route.path}
+                    disableRipple
+                    sx={{
+                      minWidth: 'auto',
+                      px: 1.5,
+                      py: 0.5,
+                      borderRadius: 2,
+                      fontSize: '0.8125rem',
+                      fontWeight: matched ? 600 : 400,
+                      color: matched ? '#0f172a' : '#fff',
+                      bgcolor: matched ? '#fff' : 'transparent',
+                      '&:hover': {
+                        bgcolor: matched ? 'rgba(255,255,255,0.85)' : 'action.hover',
+                      },
+                      textTransform: 'none',
+                      whiteSpace: 'nowrap',
+                      transition: 'all 0.2s',
+                    }}
+                  >
+                    {route.title || route.name}
+                  </Button>
+                )
+              })}
+            </Box>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+              <PlayerControls isMobile={false} />
+              <Divider orientation="vertical" flexItem sx={{ mx: 0.5, my: 0.75 }} />
+              {themeToggleButton}
+              {collapseButton}
+            </Box>
           </Box>
         </Box>
 
-        {/* 滚动内容区域 */}
-        <Box sx={{ flex: 1, overflow: 'auto' }}>
+        {/* 滚动内容区域：音乐页固定高度，仅列表内部滚动 */}
+        <Box sx={{ flex: 1, minHeight: 0, overflow: isMusicRoute ? 'hidden' : 'auto' }}>
           {widths.middle !== '0%' && (
             <Container
               maxWidth={'xl'}
               style={{
                 width: '100%',
-                minHeight: '100%',
+                minHeight: isMusicRoute ? 0 : '100%',
+                height: isMusicRoute ? '100%' : undefined,
+                boxSizing: 'border-box',
                 padding: '24px',
+                ...(isMusicRoute
+                  ? { display: 'flex', flexDirection: 'column', overflow: 'hidden' }
+                  : {}),
               }}
             >
-              <div>
+              <div
+                style={
+                  isMusicRoute
+                    ? {
+                        flex: 1,
+                        minHeight: 0,
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                      }
+                    : undefined
+                }
+              >
                 <Outlet />
               </div>
             </Container>
           )}
         </Box>
 
-        {/* 桌面端底部控制栏 */}
-        <Box
-          sx={{
-            flexShrink: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 1,
-            px: 2,
-            py: 1,
-            borderTop: `1px solid ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.15)'}`,
-            backdropFilter: 'blur(12px)',
-          }}
-        >
-          <Tooltip title={isMusicPlaying ? '暂停音乐' : '播放音乐'} placement="top">
-            <IconButton
-              onClick={toggleMusicPlay}
-              size="small"
-              sx={{
-                color: isMusicPlaying ? 'primary.main' : 'text.primary',
-                transition: 'all 0.3s',
-                '&:hover': { transform: 'scale(1.15)' },
-              }}
-            >
-              {isMusicPlaying ? <Pause fontSize="small" /> : <MusicNote fontSize="small" />}
-            </IconButton>
-          </Tooltip>
-
-          <Tooltip title={isDarkMode ? '亮色模式' : '暗色模式'} placement="top">
-            <IconButton
-              onClick={toggleTheme}
-              size="small"
-              sx={{
-                color: 'text.primary',
-                transition: 'all 0.3s',
-                '&:hover': { transform: 'scale(1.15) rotate(180deg)' },
-              }}
-            >
-              {isDarkMode ? <Brightness7 fontSize="small" /> : <Brightness4 fontSize="small" />}
-            </IconButton>
-          </Tooltip>
-
-          <Tooltip title={isMiddleCollapsed ? '展开' : '折叠'} placement="top">
-            <IconButton
-              onClick={() => setIsMiddleCollapsed(!isMiddleCollapsed)}
-              size="small"
-              sx={{
-                color: 'text.primary',
-                transition: 'all 0.3s',
-                '&:hover': { transform: 'scale(1.15)' },
-              }}
-            >
-              <KeyboardTab
-                fontSize="small"
-                sx={{
-                  transform: isMiddleCollapsed ? 'rotate(0deg)' : 'rotate(180deg)',
-                  transition: 'transform 0.3s',
-                }}
-              />
-            </IconButton>
-          </Tooltip>
-        </Box>
       </Box>
     </Box>
   )
