@@ -341,13 +341,15 @@ const MusicPlayer: React.FC = () => {
       pendingLocateRef.current = false
       return
     }
-    if (visibleCount <= currentTrackIndex) {
-      setVisibleCount((prev) => Math.max(prev, currentTrackIndex + 1))
-      return
-    }
     const list = trackListRef.current
     if (!list) {
       pendingLocateRef.current = false
+      return
+    }
+    const halfViewportRows = Math.ceil(list.clientHeight / rowHeight / 2)
+    const requiredVisible = Math.min(playlist.length, currentTrackIndex + 1 + halfViewportRows)
+    if (visibleCount < requiredVisible) {
+      setVisibleCount((prev) => Math.max(prev, requiredVisible))
       return
     }
     const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight)
