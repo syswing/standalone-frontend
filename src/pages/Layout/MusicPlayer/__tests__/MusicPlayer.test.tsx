@@ -1,5 +1,5 @@
 import React from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import MusicPlayer from '../index'
 
 const playlist = Array.from({ length: 25 }, (_, index) => ({
@@ -251,4 +251,54 @@ test('切到最近爱听时把收藏列表设为播放队列，切回后清空',
 
   fireEvent.click(screen.getByRole('tab', { name: /播放列表/ }))
   expect(mockAudio.setQueue).toHaveBeenLastCalledWith(null)
+})
+
+test('固钉只在移动端且存在当前歌曲时显示', () => {
+  setMatchMedia(false)
+  const { unmount } = render(<MusicPlayer />)
+  expect(screen.queryByTestId('scroll-to-current-button')).not.toBeInTheDocument()
+  unmount()
+
+  setMatchMedia(true)
+  const prevTrack = mockAudio.currentTrack
+  try {
+    mockAudio.currentTrack = null as any
+    const { unmount: unmountNoTrack } = render(<MusicPlayer />)
+    expect(screen.queryByTestId('scroll-to-current-button')).not.toBeInTheDocument()
+    unmountNoTrack()
+  } finally {
+    mockAudio.currentTrack = prevTrack
+  }
+
+  render(<MusicPlayer />)
+  expect(screen.getByTestId('scroll-to-current-button')).toBeInTheDocument()
+})
+
+test('移动端点击固钉切回播放列表、清空搜索并滚动到当前歌曲', () => {
+  setMatchMedia(true)
+  const prevTrack = mockAudio.currentTrack
+  const prevIndex = mockAudio.currentTrackIndex
+  try {
+    mockAudio.currentTrackIndex = 12
+    mockAudio.currentTrack = playlist[12]
+    render(<MusicPlayer />)
+
+    fireEvent.click(screen.getByRole('tab', { name: /最近爱听/ }))
+    fireEvent.change(screen.getByPlaceholderText('搜索歌曲...'), { target: { value: 'song1' } })
+    const list = screen.getByTestId('music-track-list')
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 1000 })
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 300 })
+    Object.defineProperty(list, 'scrollTop', { configurable: true, writable: true, value: 0 })
+
+    fireEvent.click(screen.getByTestId('scroll-to-current-button'))
+
+    expect(screen.getByRole('tab', { name: /播放列表/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByPlaceholderText('搜索歌曲...')).toHaveValue('')
+    // 移动端 rowHeight=37，target = 12*37 - (300-37)/2 = 312.5
+    expect(list.scrollTop).toBeCloseTo(312.5)
+    expect(within(list).getByText('song12')).toBeInTheDocument()
+  } finally {
+    mockAudio.currentTrack = prevTrack
+    mockAudio.currentTrackIndex = prevIndex
+  }
 })

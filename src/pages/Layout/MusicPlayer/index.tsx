@@ -16,6 +16,7 @@ import {
   Tabs,
   Tab,
   useMediaQuery,
+  Fab,
 } from '@mui/material'
 import {
   Shuffle,
@@ -25,6 +26,7 @@ import {
   Search as SearchIcon,
   Favorite,
   FavoriteBorder,
+  QueueMusic,
 } from '@mui/icons-material'
 import { useAudio } from 'contexts/AudioContext'
 import { useLikedTracks } from './likedTracks'
@@ -302,8 +304,9 @@ const MusicPlayer: React.FC = () => {
   const visibleTracks = activeTracks.slice(0, visibleCount)
   const hasMore = visibleCount < activeTracks.length
 
-  // 切换标签、搜索或断点变化时重置已加载数量
+  // 切换标签、搜索或断点变化时重置已加载数量（定位请求未完成时跳过，避免目标行被裁掉）
   useEffect(() => {
+    if (pendingLocateRef.current) return
     setVisibleCount(pageSize)
   }, [searchText, activeTab, pageSize])
 
@@ -319,6 +322,41 @@ const MusicPlayer: React.FC = () => {
   }, [activeTab, currentTrackIndex, searchText])
 
   const trackListRef = React.useRef<HTMLDivElement>(null)
+  const pendingLocateRef = React.useRef(false)
+  const [locateRequest, setLocateRequest] = useState(0)
+
+  const handleLocateCurrentTrack = () => {
+    if (!currentTrack || currentTrackIndex < 0 || currentTrackIndex >= playlist.length) return
+    pendingLocateRef.current = true
+    setLocateRequest((n) => n + 1)
+    if (activeTab !== 'playlist') setActiveTab('playlist')
+    if (searchText) setSearchText('')
+    setVisibleCount((prev) => Math.max(prev, currentTrackIndex + 1))
+  }
+
+  useEffect(() => {
+    if (!pendingLocateRef.current) return
+    if (activeTab !== 'playlist' || searchText.trim()) return
+    if (!currentTrack || currentTrackIndex < 0 || currentTrackIndex >= playlist.length) {
+      pendingLocateRef.current = false
+      return
+    }
+    if (visibleCount <= currentTrackIndex) {
+      setVisibleCount((prev) => Math.max(prev, currentTrackIndex + 1))
+      return
+    }
+    const list = trackListRef.current
+    if (!list) {
+      pendingLocateRef.current = false
+      return
+    }
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight)
+    const centered = currentTrackIndex * rowHeight - Math.max(0, (list.clientHeight - rowHeight) / 2)
+    const target = Math.min(maxScroll, Math.max(0, centered))
+    pendingLocateRef.current = false
+    list.scrollTop = target
+    setScrollTop(target)
+  }, [locateRequest, activeTab, searchText, currentTrack, currentTrackIndex, playlist.length, visibleCount, rowHeight])
 
   useEffect(() => {
     const list = trackListRef.current
@@ -646,6 +684,26 @@ const MusicPlayer: React.FC = () => {
           </Box>
         </Box>
       </Box>
+      {isMobile && currentTrack && (
+        <Fab
+          data-testid="scroll-to-current-button"
+          aria-label="定位到正在播放"
+          size="small"
+          onClick={handleLocateCurrentTrack}
+          sx={{
+            position: 'absolute',
+            right: 16,
+            bottom: 16,
+            zIndex: 2,
+            color: '#fff',
+            bgcolor: 'rgba(99, 102, 241, 0.9)',
+            '&:hover': { bgcolor: 'rgba(99, 102, 241, 1)' },
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.35)',
+          }}
+        >
+          <QueueMusic fontSize="small" />
+        </Fab>
+      )}
     </PlayerContainer>
   )
 }
