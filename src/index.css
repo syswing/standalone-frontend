@@ -203,3 +203,31 @@ table::-webkit-scrollbar-thumb {
 *::-webkit-scrollbar-thumb {
   animation: scrollbar-appear 0.3s ease;
 }
+
+/* 页面加载动画（与 public/index.html 内联首屏 spinner 保持一致） */
+.app-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+}
+
+.app-loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(0, 0, 0, 0.1);
+  border-top-color: #1976d2;
+  border-radius: 50%;
+  animation: app-loading-spin 0.8s linear infinite;
+}
+
+.dark-theme .app-loading-spinner {
+  border-color: rgba(255, 255, 255, 0.12);
+  border-top-color: #90caf9;
+}
+
+@keyframes app-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

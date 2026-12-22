@@ -7,6 +7,7 @@ import reportWebVitals from './reportWebVitals'
 import store from './store'
 import { Provider } from 'react-redux'
 import { applyThemeColor } from './utils/themeColor'
+import LoadingFallback from './components/LoadingFallback'
 
 applyThemeColor(localStorage.getItem('theme') === 'dark' ? '#0f172a' : '#ffffff')
 
@@ -16,7 +17,7 @@ const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
 root.render(
   <Provider store={store}>
     <BrowserRouter>
-      <Suspense fallback={<div style={{ display:'flex', justifyContent:'center', alignItems:'center', minHeight:'100dvh' }}>加载中...</div>}>
+      <Suspense fallback={<LoadingFallback />}>
         <MuiProviders>
           <App />
         </MuiProviders>

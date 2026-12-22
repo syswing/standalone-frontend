@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from 'react'
 import { Navigate } from 'react-router-dom'
+import LoadingFallback from '../components/LoadingFallback'
 
 // 懒加载组件
 const QQMusic = lazy(() => import('../pages/QQMusic'))
@@ -35,26 +36,6 @@ const Danmu = lazy(() => import('../pages/ManagementLayout/Danmu'))
 const DanmuReport = lazy(() => import('../pages/ManagementLayout/DanmuReport'))
 const DanmuManage = lazy(() => import('../pages/ManagementLayout/DanmuManage'))
 const DanmuRoomManage = lazy(() => import('../pages/ManagementLayout/DanmuRoomManage'))
-
-// 加载中组件 - 纯 CSS 实现，无 MUI 依赖
-const LoadingFallback = () => (
-  <div style={{
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: 'var(--app-height, 100dvh)',
-  }}>
-    <div style={{
-      width: 40,
-      height: 40,
-      border: '3px solid rgba(0,0,0,0.1)',
-      borderTopColor: '#1976d2',
-      borderRadius: '50%',
-      animation: 'spin 0.8s linear infinite',
-    }} />
-    <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
-  </div>
-)
 
 // 懒加载包装器
 const LazyComponent = ({ component: Component }: { component: React.LazyExoticComponent<any> }) => (
