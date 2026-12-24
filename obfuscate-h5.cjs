@@ -7,8 +7,6 @@ const h5Dir = path.join(__dirname, "build");
 function findJsFiles(dir) {
   let results = [];
   if (!fs.existsSync(dir)) {
-    console.error(`❌ H5构建目录不存在: ${dir}`);
-    console.error("请先在HBuilderX中完成H5构建（发布 → 网站H5-手机版）");
     process.exit(1);
   }
   const items = fs.readdirSync(dir);
